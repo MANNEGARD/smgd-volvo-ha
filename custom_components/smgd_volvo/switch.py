@@ -217,8 +217,15 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
 
     @override
     async def async_turn_on(self, **kwargs: Any) -> None:
+        await self.async_start()
+
+    async def async_start(self, minutes: int | None = None) -> None:
+        """Starta med valfri varaktighet (används av switchen och tjänsterna/Siri)."""
         desc = self.entity_description
-        minutes = self._minutes()
+        if minutes is None:
+            minutes = self._minutes()
+        else:
+            minutes = max(desc.min_minutes, min(desc.max_minutes, int(minutes)))
         body = {"runtimeMinutes": minutes} if desc.send_runtime_minutes else None
 
         try:

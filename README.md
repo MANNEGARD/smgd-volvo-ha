@@ -26,6 +26,22 @@ Kopiera `custom_components/smgd_volvo/` till Home Assistants `config/custom_comp
 Lägg till integrationen under Inställningar → Enheter & tjänster. Du behöver Client ID, Client Secret
 och API-nyckel från en egen app på developer.volvocars.com.
 
+## Siri Shortcuts (starta värmaren med rösten)
+Integrationen exponerar tjänster som en Shortcut/Siri kan anropa:
+`smgd_volvo.start_climatization`, `stop_climatization`, `start_engine`, `stop_engine`
+(valfria fält: `vin` för en specifik bil, `minutes` för varaktighet).
+
+Så här kopplar du "Hej Siri, starta värmaren":
+1. I HA-companion-appen på iPhone: **Inställningar → Siri Shortcuts** (eller appen Genvägar →
+   "Utför åtgärd i Home Assistant").
+2. Välj åtgärden **SMGD Volvo: Starta förvärmning** (`smgd_volvo.start_climatization`), fyll ev. i
+   `minutes`/`vin`.
+3. Spela in frasen, t.ex. "starta värmaren".
+
+Alternativ väg utan tjänster: exponera `switch.climatization` via **HomeKit Bridge** → då funkar
+"Hej Siri, slå på Förvärmning" direkt via Apple Home.
+
 ## Krav
 - Home Assistant med `volvocarsapi==0.6.0` (installeras automatiskt via manifestets requirements).
 - Live Activities kräver companion-app 2026.9.0+, HA Core 2026.7.0+ och iOS 17.2+.
+- Siri Shortcuts kräver HA-companion-appen på iOS.

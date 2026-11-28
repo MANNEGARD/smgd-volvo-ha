@@ -389,6 +389,59 @@
     },
     "update_failed": {
       "message": "Unable to update data."
+    },
+    "no_switch": {
+      "message": "No matching SMGD Volvo vehicle found for the command."
+    }
+  },
+  "services": {
+    "start_climatization": {
+      "name": "Start climatization",
+      "description": "Starts climatization (fuel heater / preconditioning). Callable from Siri Shortcuts.",
+      "fields": {
+        "vin": {
+          "name": "Vehicle (VIN)",
+          "description": "Optional. VIN of a specific vehicle. Omit for all vehicles."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Optional. How long the switch/countdown should run (5–60)."
+        }
+      }
+    },
+    "stop_climatization": {
+      "name": "Stop climatization",
+      "description": "Stops climatization.",
+      "fields": {
+        "vin": {
+          "name": "Vehicle (VIN)",
+          "description": "Optional. VIN of a specific vehicle. Omit for all vehicles."
+        }
+      }
+    },
+    "start_engine": {
+      "name": "Start engine",
+      "description": "Remotely starts the engine. Callable from Siri Shortcuts.",
+      "fields": {
+        "vin": {
+          "name": "Vehicle (VIN)",
+          "description": "Optional. VIN of a specific vehicle. Omit for all vehicles."
+        },
+        "minutes": {
+          "name": "Minutes",
+          "description": "Optional. Runtime in minutes (1–15, Volvo's limit)."
+        }
+      }
+    },
+    "stop_engine": {
+      "name": "Stop engine",
+      "description": "Stops the remotely started engine.",
+      "fields": {
+        "vin": {
+          "name": "Vehicle (VIN)",
+          "description": "Optional. VIN of a specific vehicle. Omit for all vehicles."
+        }
+      }
     }
   }
 }

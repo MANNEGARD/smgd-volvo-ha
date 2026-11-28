@@ -389,6 +389,59 @@
     },
     "update_failed": {
       "message": "Kunde inte uppdatera data."
+    },
+    "no_switch": {
+      "message": "Hittade ingen matchande SMGD Volvo-bil för kommandot."
+    }
+  },
+  "services": {
+    "start_climatization": {
+      "name": "Starta förvärmning",
+      "description": "Startar förvärmning (bränslevärmare/klimat). Anropbar från Siri Shortcuts.",
+      "fields": {
+        "vin": {
+          "name": "Bil (VIN)",
+          "description": "Valfritt. VIN för en specifik bil. Utelämna för alla bilar."
+        },
+        "minutes": {
+          "name": "Minuter",
+          "description": "Valfritt. Hur länge reglaget/nedräkningen ska gälla (5–60)."
+        }
+      }
+    },
+    "stop_climatization": {
+      "name": "Stoppa förvärmning",
+      "description": "Stoppar förvärmning.",
+      "fields": {
+        "vin": {
+          "name": "Bil (VIN)",
+          "description": "Valfritt. VIN för en specifik bil. Utelämna för alla bilar."
+        }
+      }
+    },
+    "start_engine": {
+      "name": "Starta motorn",
+      "description": "Fjärrstartar motorn. Anropbar från Siri Shortcuts.",
+      "fields": {
+        "vin": {
+          "name": "Bil (VIN)",
+          "description": "Valfritt. VIN för en specifik bil. Utelämna för alla bilar."
+        },
+        "minutes": {
+          "name": "Minuter",
+          "description": "Valfritt. Körtid i minuter (1–15, Volvos gräns)."
+        }
+      }
+    },
+    "stop_engine": {
+      "name": "Stäng av motorn",
+      "description": "Stänger av den fjärrstartade motorn.",
+      "fields": {
+        "vin": {
+          "name": "Bil (VIN)",
+          "description": "Valfritt. VIN för en specifik bil. Utelämna för alla bilar."
+        }
+      }
     }
   }
 }

@@ -50,6 +50,14 @@ DAILY_CALL_BUDGET: Final = 8000
 # Kommandon som räknas som lyckade
 COMMAND_OK_STATUSES: Final = ("COMPLETED", "DELIVERED", "SUCCESS", "RUNNING")
 
+# Tjänster (anropbara från automationer och från Siri Shortcuts via companion-appen)
+SERVICE_START_CLIMATIZATION: Final = "start_climatization"
+SERVICE_STOP_CLIMATIZATION: Final = "stop_climatization"
+SERVICE_START_ENGINE: Final = "start_engine"
+SERVICE_STOP_ENGINE: Final = "stop_engine"
+ATTR_VIN: Final = "vin"
+ATTR_MINUTES: Final = "minutes"
+
 # Händelsen när en knapp i en notis trycks
 EVENT_NOTIFICATION_ACTION: Final = "mobile_app_notification_action"
 ACTION_PREFIX: Final = "SMGD_VOLVO_STOP"

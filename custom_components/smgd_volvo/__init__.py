@@ -14,24 +14,35 @@ import asyncio
 import logging
 
 from volvocarsapi.models import VolvoApiException, VolvoAuthException, VolvoCarsVehicle
+import voluptuous as vol
 
-from homeassistant.core import HomeAssistant
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import HomeAssistant, ServiceCall
 from homeassistant.exceptions import (
     ConfigEntryAuthFailed,
     ConfigEntryError,
     ConfigEntryNotReady,
+    ServiceValidationError,
 )
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.typing import ConfigType
 
 from .api import SmgdVolvoApi
 from .auth import ReauthRequired, TokenManager, VolvoOAuth2Implementation
 from .const import (
+    ATTR_MINUTES,
+    ATTR_VIN,
     CONF_API_KEY,
     CONF_CLIENT_ID,
     CONF_CLIENT_SECRET,
     CONF_VINS,
     DOMAIN,
     PLATFORMS,
+    SERVICE_START_CLIMATIZATION,
+    SERVICE_START_ENGINE,
+    SERVICE_STOP_CLIMATIZATION,
+    SERVICE_STOP_ENGINE,
 )
 from .coordinator import (
     SmgdVolvoConfigEntry,
@@ -42,6 +53,81 @@ from .coordinator import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+_SERVICE_START_SCHEMA = vol.Schema(
+    {
+        vol.Optional(ATTR_VIN): cv.string,
+        vol.Optional(ATTR_MINUTES): vol.All(vol.Coerce(int), vol.Range(min=1, max=60)),
+    }
+)
+_SERVICE_STOP_SCHEMA = vol.Schema({vol.Optional(ATTR_VIN): cv.string})
+
+
+def _loaded_entries(hass: HomeAssistant) -> list[SmgdVolvoConfigEntry]:
+    return [
+        entry
+        for entry in hass.config_entries.async_entries(DOMAIN)
+        if entry.state is ConfigEntryState.LOADED
+    ]
+
+
+async def _async_run_switch(
+    hass: HomeAssistant, switch_key: str, call: ServiceCall, start: bool
+) -> None:
+    """Kör start/stopp på rätt bils switch (climatization eller engine)."""
+    vin = call.data.get(ATTR_VIN)
+    minutes = call.data.get(ATTR_MINUTES)
+
+    switches = [
+        switch
+        for entry in _loaded_entries(hass)
+        for stored_vin, runtime in entry.runtime_data.vehicles.items()
+        if (not vin or stored_vin == vin)
+        and (switch := runtime.switches.get(switch_key)) is not None
+    ]
+
+    if not switches:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="no_switch"
+        )
+
+    for switch in switches:
+        if start:
+            await switch.async_start(minutes)
+        else:
+            await switch.async_turn_off()
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Registrera tjänster (anropbara från automationer och Siri Shortcuts)."""
+
+    async def _start_climatization(call: ServiceCall) -> None:
+        await _async_run_switch(hass, "climatization", call, start=True)
+
+    async def _stop_climatization(call: ServiceCall) -> None:
+        await _async_run_switch(hass, "climatization", call, start=False)
+
+    async def _start_engine(call: ServiceCall) -> None:
+        await _async_run_switch(hass, "engine", call, start=True)
+
+    async def _stop_engine(call: ServiceCall) -> None:
+        await _async_run_switch(hass, "engine", call, start=False)
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_START_CLIMATIZATION, _start_climatization, schema=_SERVICE_START_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_STOP_CLIMATIZATION, _stop_climatization, schema=_SERVICE_STOP_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_START_ENGINE, _start_engine, schema=_SERVICE_START_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_STOP_ENGINE, _stop_engine, schema=_SERVICE_STOP_SCHEMA
+    )
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: SmgdVolvoConfigEntry) -> bool:
