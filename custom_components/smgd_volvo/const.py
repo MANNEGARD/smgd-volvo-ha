@@ -53,3 +53,20 @@ COMMAND_OK_STATUSES: Final = ("COMPLETED", "DELIVERED", "SUCCESS", "RUNNING")
 # Händelsen när en knapp i en notis trycks
 EVENT_NOTIFICATION_ACTION: Final = "mobile_app_notification_action"
 ACTION_PREFIX: Final = "SMGD_VOLVO_STOP"
+
+# Dispatcher-signal: när en timer-switch ändrar tillstånd (så återstående-tid-sensorn kan uppdateras).
+SIGNAL_TIMER_UPDATE: Final = f"{DOMAIN}_timer_update"
+
+
+def timer_signal(vin: str, key: str) -> str:
+    """Signalnamn för en bils timer-switch."""
+    return f"{SIGNAL_TIMER_UPDATE}_{vin}_{key}".lower()
+
+
+# Live Activity / notis
+NOTIFY_SERVICE_DOMAIN: Final = "notify"
+LIVE_TAG_PREFIX: Final = "smgd_volvo"
+# Volvo kör förvärmning (climatization) en fast tid; vi speglar det med en lokal timer.
+# Motorstart tar runtimeMinutes (max 15) som skickas till API:t OCH styr timern.
+COLOR_RUNNING: Final = "#2196F3"
+COLOR_DONE: Final = "#4CAF50"
