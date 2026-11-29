@@ -9,16 +9,24 @@ Stack: Python (Home Assistant custom component).
 - Auth-mönstret återanvänds från DriveLog (OAuth/PKCE, serverval utifrån Client ID).
 - Hemligheter aldrig i Git, frontend eller loggar.
 
-## Status (2026-11-28 – flyttad hit från lös mapp `C:\Claude Code\smgd-volvo-ha`)
+## Status (2026-11-29)
 
-**Klart:** auth (OAuth/PKCE som DriveLog), API-lager, datahämtning (flera bilar, dagskvot
-10 000 anrop).
+**Det här är det enda repot för integrationen.** Den kompletta koden låg i `MANNEGARD/ha-smgd-volvo` och slogs ihop
+hit 2026-11-29 med historiken bevarad (smgd-infrastructure `docs/cloud/revision.md` R-04). `ha-smgd-volvo` ska
+arkiveras av ägaren när det här repot är på `main` och HACS pekar hit.
 
-**Ej byggt ännu:**
-- `manifest.json`, `__init__.py`, `config_flow.py` (inloggningsformulär) – integrationen laddar
-  inte i HA förrän dessa finns.
-- Reglagen som **toggle, inte knapp** (`button.py` finns; ska bli toggle/switch).
-- Livenotiser med nedräkning för bränslevärmare och för motorstart ("starta").
+**Byggt:** auth (OAuth/PKCE som DriveLog), API-lager, datahämtning (flera bilar, dagskvot 10 000 anrop),
+`manifest.json`, `__init__.py`, `config_flow.py`, reglagen som switchar med optimistisk timer, livenotiser med
+nedräkning, tjänster för Siri Shortcuts, översättningar (sv/en). Version 0.1.0.
+
+**Kontrollerat:** Home Assistant-inventeringen 2026-11-29 visar `smgd_volvo` 0.1.0 installerad med 156 entiteter
+(smgd-infrastructure `docs/cloud/inventering-lokalt.md` §3.4), alltså laddar integrationen. Det finns inga
+automatiska tester i repot.
+
+**Att göra:**
+- I ägarens Home Assistant finns också den inbyggda `volvo` med lika många entiteter: välj en (R-20).
+- Kontrollera om integrationen och DriveLog använder samma Volvo-app (API-nyckel); då delar de på dygnskvoten.
+- README sa `volvocarsapi==0.6.0`, manifestet `>=0.5.0`. README följer nu manifestet; lås en version när den är provad.
 
 **Krav att hålla:**
 - Entitetsnamnen ska matcha den inbyggda Volvo-integrationen.

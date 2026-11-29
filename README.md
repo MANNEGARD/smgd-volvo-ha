@@ -42,7 +42,7 @@ Switchen är därför **optimistisk**: den visas som på under den inställda ti
 redovisas som ett attribut.
 
 ## Krav
-- Home Assistant (`volvocarsapi==0.6.0` installeras automatiskt via manifestets requirements).
+- Home Assistant (`volvocarsapi` 0.5.0 eller senare installeras automatiskt via manifestets requirements).
 - Live Activities kräver companion-app 2026.9.0+, HA Core 2026.7.0+ och iOS 17.2+.
 - Siri Shortcuts kräver HA-companion-appen på iOS.
 
