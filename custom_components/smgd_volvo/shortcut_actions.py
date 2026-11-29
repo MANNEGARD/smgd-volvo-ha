@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+import json
 from typing import Any
 from urllib.parse import urlencode
 
@@ -58,6 +59,21 @@ def _first(value: Any) -> Any:
     if isinstance(value, (list, tuple)):
         return value[0] if value else None
     return value
+
+
+def parse_body(text: str | None) -> dict[str, Any] | None:
+    """JSON-kroppen som en ordbok. Tom kropp, ``{}`` eller annat än ett JSON-objekt ger None/tomt.
+
+    Genvägar skickar ofta en tom kropp eller ``{}`` (Text i begäran: JSON utan fält); adressens
+    parametrar räcker då.
+    """
+    if not text or not text.strip():
+        return None
+    try:
+        data = json.loads(text)
+    except ValueError:
+        return None
+    return data if isinstance(data, dict) else None
 
 
 def parse_request(query: Mapping[str, Any], body: Mapping[str, Any] | None = None) -> ShortcutRequest:

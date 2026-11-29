@@ -18,7 +18,7 @@ from __future__ import annotations
 from http import HTTPStatus
 import logging
 import secrets
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from aiohttp import web
 
@@ -32,6 +32,7 @@ from .selection import SelectionError, pick
 from .shortcut_actions import (
     OP_START,
     ShortcutError,
+    parse_body,
     parse_request,
     resolve_op,
     selection_message,
@@ -72,13 +73,19 @@ def _text(message: str, status: int = HTTPStatus.OK) -> web.Response:
 
 
 async def _async_handle(hass: HomeAssistant, entry: SmgdVolvoConfigEntry, request: web.Request) -> web.Response:
-    body: dict[str, Any] | None = None
-    if request.can_read_body:
-        try:
-            data = await request.json()
-        except ValueError:
-            data = None  # tom eller icke-JSON-kropp: adressens parametrar räcker
-        body = data if isinstance(data, dict) else None
+    # Ett oväntat fel här får HA:s webhook att svara med ett tomt "OK", och då ser genvägen ut att
+    # lyckas fast ingenting hände. Svara därför alltid med en text som säger vad som gick fel.
+    try:
+        return await _async_handle_request(entry, request)
+    except Exception:
+        _LOGGER.exception("Genvägsanropet kunde inte hanteras")
+        return _text("Något gick fel i Home Assistant. Se loggen för SMGD Volvo.", HTTPStatus.INTERNAL_SERVER_ERROR)
+
+
+async def _async_handle_request(entry: SmgdVolvoConfigEntry, request: web.Request) -> web.Response:
+    # Anrop via Nabu Casas molnadress kommer som HA:s MockRequest, som saknar bl.a. can_read_body.
+    # text() finns både där och i en vanlig aiohttp-förfrågan.
+    body = parse_body(await request.text())
 
     try:
         req = parse_request(request.query, body)
