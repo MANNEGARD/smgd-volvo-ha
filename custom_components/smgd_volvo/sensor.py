@@ -32,13 +32,21 @@ from homeassistant.const import (
     UnitOfTime,
     UnitOfVolume,
 )
-from homeassistant.core import HomeAssistant
+from datetime import datetime
+
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.typing import StateType
 
-from .const import API_NONE_VALUE, DATA_BATTERY_CAPACITY
-from .coordinator import VolvoConfigEntry
-from .entity import VolvoEntity, VolvoEntityDescription, value_to_translation_key
+from .const import API_NONE_VALUE, DATA_BATTERY_CAPACITY, timer_signal
+from .coordinator import VehicleRuntime, VolvoConfigEntry
+from .entity import (
+    VolvoBaseEntity,
+    VolvoEntity,
+    VolvoEntityDescription,
+    value_to_translation_key,
+)
 
 PARALLEL_UPDATES = 0
 _LOGGER = logging.getLogger(__name__)
@@ -387,6 +395,14 @@ _DESCRIPTIONS: tuple[VolvoSensorDescription, ...] = (
 )
 
 
+# Återstående-tid-sensorer för switcharna (timestamp = HA visar relativ nedräkning).
+# (sensor-nyckel, switch-nyckel, kommando som krävs för att switchen – och sensorn – ska finnas)
+_TIMER_SENSORS: tuple[tuple[str, str, str], ...] = (
+    ("climatization_end_time", "climatization", "CLIMATIZATION_START"),
+    ("engine_end_time", "engine", "ENGINE_START"),
+)
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: VolvoConfigEntry,
@@ -394,18 +410,24 @@ async def async_setup_entry(
 ) -> None:
     """Set up sensors."""
 
-    entities: dict[str, VolvoSensor] = {}
-    coordinators = entry.runtime_data.interval_coordinators
+    entities: list[VolvoSensor | VolvoTimerSensor] = []
 
-    for coordinator in coordinators:
-        for description in _DESCRIPTIONS:
-            if description.key in entities:
-                continue
+    for runtime in entry.runtime_data.vehicles.values():
+        seen: set[str] = set()
+        for coordinator in runtime.interval_coordinators:
+            for description in _DESCRIPTIONS:
+                if description.key in seen:
+                    continue
+                if description.api_field in (coordinator.data or {}):
+                    entities.append(VolvoSensor(coordinator, description))
+                    seen.add(description.key)
 
-            if description.api_field in coordinator.data:
-                entities[description.key] = VolvoSensor(coordinator, description)
+        # En nedräkningssensor per switch som bilen stödjer.
+        for sensor_key, switch_key, required_command in _TIMER_SENSORS:
+            if required_command in runtime.context.supported_commands:
+                entities.append(VolvoTimerSensor(runtime, sensor_key, switch_key))
 
-    async_add_entities(entities.values())
+    async_add_entities(entities)
 
 
 class VolvoSensor(VolvoEntity, SensorEntity):
@@ -437,3 +459,40 @@ class VolvoSensor(VolvoEntity, SensorEntity):
             )
 
         self._attr_native_value = native_value
+
+
+class VolvoTimerSensor(VolvoBaseEntity, SensorEntity):
+    """Visar när förvärmning/motorstart är klar (timestamp → relativ nedräkning i HA)."""
+
+    _attr_device_class = SensorDeviceClass.TIMESTAMP
+
+    def __init__(
+        self, runtime: VehicleRuntime, sensor_key: str, switch_key: str
+    ) -> None:
+        """Initiera nedräkningssensorn."""
+        super().__init__(
+            runtime, VolvoSensorDescription(key=sensor_key, api_field=None)
+        )
+        self._switch_key = switch_key
+
+    @property
+    @override
+    def native_value(self) -> datetime | None:
+        """Sluttiden hämtas live från switchen (sanningskällan)."""
+        switch = self.runtime.switches.get(self._switch_key)
+        return switch.end_time if switch else None
+
+    @override
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                timer_signal(self.vin, self._switch_key),
+                self._handle_timer_update,
+            )
+        )
+
+    @callback
+    def _handle_timer_update(self) -> None:
+        self.async_write_ha_state()

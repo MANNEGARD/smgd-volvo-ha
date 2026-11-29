@@ -1,24 +1,29 @@
 # smgd-volvo-ha
 
-Vad: Egen Home Assistant custom-integration för Volvo (domän `smgd_volvo`), som ersättning för
-den inbyggda integrationen.
-Stack: Python (Home Assistant custom component).
+Vad: Home Assistant custom-integration för Volvo (domän `smgd_volvo`), som alternativ till den inbyggda
+integrationen. Bygger på Volvos officiella utvecklar-API (`volvocarsapi`).
+Stack: Python (Home Assistant custom component), installeras via HACS.
 
 ## Regler
-- Se globala `~/.claude/CLAUDE.md`. All kod stannar i detta repo om inget annat uttryckligen krävs.
-- Auth-mönstret återanvänds från DriveLog (OAuth/PKCE, serverval utifrån Client ID).
-- Hemligheter aldrig i Git, frontend eller loggar.
+- All kod stannar i detta repo om inget annat uttryckligen krävs.
+- Auth: OAuth2/PKCE, serverval utifrån Client ID.
+- Hemligheter aldrig i Git eller loggar. Client ID, Client Secret och API-nyckel anges i konfigurationsflödet.
+- Integrationsdomänen `smgd_volvo` byts aldrig.
 
-## Status (2026-11-28 – flyttad hit från lös mapp `C:\Claude Code\smgd-volvo-ha`)
+## Status (2026-11-29)
 
-**Klart:** auth (OAuth/PKCE som DriveLog), API-lager, datahämtning (flera bilar, dagskvot
-10 000 anrop).
+**Det här är repot för integrationen.** Koden låg tidigare även i `MANNEGARD/ha-smgd-volvo`; den slogs ihop hit
+2026-11-29 med historiken bevarad. `ha-smgd-volvo` arkiveras när HACS pekar hit.
 
-**Ej byggt ännu:**
-- `manifest.json`, `__init__.py`, `config_flow.py` (inloggningsformulär) – integrationen laddar
-  inte i HA förrän dessa finns.
-- Reglagen som **toggle, inte knapp** (`button.py` finns; ska bli toggle/switch).
-- Livenotiser med nedräkning för bränslevärmare och för motorstart ("starta").
+**Byggt:** auth, API-lager, datahämtning (flera bilar, anropsintervall anpassade till dygnskvoten),
+`manifest.json`, `__init__.py`, `config_flow.py`, reglagen som switchar med optimistisk timer, livenotiser med
+nedräkning, tjänster för Siri Shortcuts, översättningar (sv/en). Version 0.1.0.
+
+**Kontrollerat:** integrationen laddar i Home Assistant (0.1.0). Det finns inga automatiska tester i repot.
+
+**Att göra:**
+- README sa `volvocarsapi==0.6.0`, manifestet `>=0.5.0`. README följer nu manifestet; lås en version när den är provad.
+- Tester.
 
 **Krav att hålla:**
 - Entitetsnamnen ska matcha den inbyggda Volvo-integrationen.
@@ -27,5 +32,4 @@ Stack: Python (Home Assistant custom component).
 - Stöd för flera bilar, med livenotiser valbara per bil.
 
 **Olöst (API-begränsning):** Volvos officiella API saknar klimatstatus → "är värmaren igång just nu?"
-kan inte bekräftas för klimat/bränslevärmare. Reverse engineering av Volvos app/inofficiella
-API är nedlagt.
+kan inte bekräftas för klimat/bränslevärmare.
