@@ -91,15 +91,15 @@ async def test_start_turns_on_and_starts_the_live_activity(hass, notify):
 
     assert len(notify) == 1
     data = notify[0].data
-    assert data["title"] == "Förvärmning · Volvo XC60"
-    clock = dt_util.as_local(end).strftime("%H:%M")
-    assert data["message"] == f"Klar {clock}"
+    assert data["title"] == "Förvärmning"  # en bil: kort rubrik för klockan
+    assert data["message"] == "Volvo XC60"
     d = data["data"]
     assert d["live_update"] is True and d["tag"] == f"smgd_volvo_{VIN.lower()}_climatization"
     assert d["chronometer"] is True and d["when"] == int(end.timestamp()) and "when_relative" not in d
-    assert (d["progress"], d["progress_max"], d["progress_bar_direction"]) == (1800, 1800, "decreasing")
-    # Ingen critical_text medan nedräkningen går: då visar Dynamic Island nedräkningen.
-    assert "critical_text" not in d and d["color"] == COLOR_RUNNING and "silent" not in d
+    # Ingen progress: då visar Apple Watch nedräkningen, och dess stapel töms av sig själv.
+    assert "progress" not in d and "progress_max" not in d
+    assert d["critical_text"] == dt_util.as_local(end).strftime("%H:%M")
+    assert d["color"] == COLOR_RUNNING and "silent" not in d
     assert d["actions"][0]["action"] == f"SMGD_VOLVO_STOP_{VIN}_CLIMATIZATION"
 
 
@@ -110,8 +110,8 @@ async def test_engine_sends_runtime_and_uses_its_own_colour(hass, notify):
     assert api.calls == [("engine-start", {"runtimeMinutes": 15})]
     assert state(hass, switch).attributes["total_seconds"] == 900
     assert notify[0].data["data"]["color"] == COLOR_ENGINE
-    assert notify[0].data["title"] == "Motorvärmare · Volvo XC60"
-    assert notify[0].data["message"].startswith("Klar ")
+    assert notify[0].data["title"] == "Motorvärmare"
+    assert notify[0].data["message"] == "Volvo XC60"
 
 
 @pytest.mark.parametrize("failure", ["status", "exception"])
@@ -129,19 +129,22 @@ async def test_failed_start_leaves_the_switch_off_and_sends_nothing(hass, notify
     assert notify == []
 
 
-async def test_updates_are_silent_and_keep_the_end_time(hass, notify):
+async def test_no_pushes_while_the_countdown_runs(hass, notify):
+    """Nedräkningen och stapeln går på enheten – inga uppdateringar som iOS kan strypa."""
     switch, _api = await make_switch(hass)
     await switch.async_turn_on()
     await hass.async_block_till_done()
-    when = notify[0].data["data"]["when"]
-    # 30 min → en tyst uppdatering varannan minut.
-    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=121))
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=29))
     await hass.async_block_till_done()
-    assert len(notify) == 2
-    d = notify[1].data["data"]
-    assert d["silent"] is True and d["when"] == when and d["tag"] == notify[0].data["data"]["tag"]
-    assert "critical_text" not in d
-    assert d["progress_max"] == 1800 and 0 < d["progress"] <= 1800
+    assert len(notify) == 1 and state(hass, switch).state == "on"
+
+
+async def test_title_names_the_car_when_the_account_has_several(hass, notify):
+    switch, _api = await make_switch(hass)
+    switch._entry.runtime_data = SimpleNamespace(vehicles={VIN: object(), "YV1OTHER000000000": object()})
+    await switch.async_turn_on()
+    await hass.async_block_till_done()
+    assert notify[0].data["title"] == "Förvärmning · XC60"
 
 
 async def test_turn_off_stops_the_car_and_clears_the_activity(hass, notify):
@@ -206,7 +209,7 @@ async def test_expiry_shows_done_and_then_tidies_the_lock_screen(hass, notify):
     assert state(hass, switch).state == "off"
     assert [c[0] for c in api.calls] == ["climatization-start"]  # bilen stannar själv: inget stoppkommando
     klar = notify[-1].data
-    assert klar["title"] == "Förvärmning · Volvo XC60" and klar["message"] == "Klar"
+    assert klar["title"] == "Förvärmning" and klar["message"] == "Volvo XC60"
     assert klar["data"]["critical_text"] == "Klar" and klar["data"]["color"] == COLOR_DONE
     assert "chronometer" not in klar["data"] and "silent" not in klar["data"]
 
@@ -254,7 +257,7 @@ async def test_countdown_survives_a_restart_with_the_time_it_was_started_with(ha
     assert switch.is_on and switch.end_time == end and switch._total_seconds == 600
     async_fire_time_changed(hass, end + timedelta(seconds=1))
     await hass.async_block_till_done()
-    assert state(hass, switch).state == "off" and notify[-1].data["message"] == "Klar"
+    assert state(hass, switch).state == "off" and notify[-1].data["data"]["critical_text"] == "Klar"
 
 
 async def test_an_expired_countdown_is_not_restored(hass, notify):

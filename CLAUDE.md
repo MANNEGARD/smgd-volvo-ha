@@ -17,22 +17,34 @@ Stack: Python (Home Assistant custom component), installeras via HACS.
 
 **Byggt:** auth, API-lager, datahämtning (flera bilar, anropsintervall anpassade till dygnskvoten),
 `manifest.json`, `__init__.py`, `config_flow.py`, reglagen som switchar med optimistisk timer, livenotiser med
-nedräkning, tjänster för Siri Shortcuts, översättningar (sv/en). Version 0.1.6.
+nedräkning, tjänster för Siri Shortcuts, översättningar (sv/en). Version 0.1.7.
 
 **Kontrollerat:** integrationen laddar i Home Assistant (0.1.0 hos ägaren). Sedan 0.1.5 finns tester i `tests/`:
 - Fristående (körs av utgåveflödet, `pytest`): notisdatat (`live_payload.py`) och valet av bil (`selection.py`). De två
   modulerna importerar inget från Home Assistant just för att kunna provas så.
 - I en riktig Home Assistant-instans med en låtsasbil (`tests/test_switch_ha.py`, körs lokalt med
-  `pip install pytest-homeassistant-custom-component volvocarsapi`): start, misslyckad start, tysta uppdateringar, stopp,
+  `pip install pytest-homeassistant-custom-component volvocarsapi`): start, misslyckad start, inga pushar under
+  nedräkningen, rubrik med flera bilar, stopp,
   misslyckat stopp, Stoppa-knappen, tiden ute, städning efteråt, återställning efter omstart.
-- **Inte provat:** hur Live Activityn faktiskt ser ut på en iPhone, och kommandona mot en riktig bil.
+- **Inte provat:** hur Live Activityn faktiskt ser ut på en iPhone och Apple Watch, och kommandona mot en riktig bil.
+- Testpaketet för Home Assistant går inte att installera på ägarens Windows-dator (beroenden utan färdiga paket för
+  Python 3.14). `test_switch_ha.py` har därför inte körts för 0.1.7; kör det i Linux/WSL eller i CI.
 
 **Live Activity-fälten** följer companion-appens dokumentation
 (https://companion.home-assistant.io/docs/notifications/live-activities). Testet `test_only_documented_fields_are_sent`
-har listan över dokumenterade fält – lägg inte till fält som inte står där. Två saker ur dokumentationens diagram som
-är lätta att få fel: (1) Dynamic Islands kompakta läge visar nedräkningen, men `critical_text` **ersätter** den – skicka
-därför inte `critical_text` medan nedräkningen går (0.1.5 gjorde det; rättat i 0.1.6). (2) På låsskärmen ersätter
-nedräkningen meddelanderaden, så funktionens namn står i rubriken.
+har listan över dokumenterade fält – lägg inte till fält som inte står där. Dokumentationen nämner inte Apple Watch,
+så hur fälten ritas är kontrollerat i appens källkod (`home-assistant/iOS`, utgåvan 2026.10.3,
+`Sources/Extensions/Widgets/LiveActivity/`). Det som styr (beslut 2026-11-29, 0.1.7):
+1. **Apple Watch** (Smart Stack, `HALiveActivityCompactView`) visar rubrik + meddelande, `critical_text` uppe till
+   höger och nedräkningen med stapel under. Skickas `progress` visar klockan i stället bara en stillastående stapel
+   och procent – **ingen nedräkning**. Därför skickas inte `progress` medan nedräkningen går; appen ritar då
+   nedräkningens egen stapel som töms av sig själv, och inga periodiska uppdateringar behövs (0.1.4–0.1.6 skickade
+   `progress` = återstående sekunder med `decreasing`, vilket dessutom fick stapeln att fyllas i stället för tömmas).
+2. **`critical_text` = sluttiden** under nedräkningen. Appen prövar `chronometer` före `critical_text` i Dynamic
+   Islands kompakta läge (`HACompactTrailingView`, även smal ö), så nedräkningen står kvar där. Dokumentationen
+   påstår motsatsen ("critical_text always shows") – källkoden vinner, men det är inte provat på en riktig telefon.
+3. **Rubriken** är kort för klockans smala rad: bara funktionen ("Förvärmning"), plus modellen när kontot har flera
+   bilar. Meddelandet är bilens namn (syns på klockan; på låsskärmen ersätts det av nedräkningen).
 
 **Utgåvor:** HACS läser versionen ur GitHubs utgåvor. Höj `version` i `manifest.json` på `main`, så skapar flödet
 `.github/workflows/release.yml` utgåvan `v<version>` mot just den commiten. Flödet kontrollerar först Python-syntax,

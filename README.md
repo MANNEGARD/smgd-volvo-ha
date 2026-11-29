@@ -54,11 +54,14 @@ Misslyckas starten säger genvägen ifrån, och varken reglaget eller nedräknin
 När förvärmningen eller motorn startar visas en nedräkning på de telefoner som är valda för bilen (Konfigurera →
 notismål):
 
-- **Låsskärmen:** rubriken "Förvärmning · Volvo XC60", en nedräkning som tickar på telefonen och en stapel som töms.
-  Förvärmning är blå, motorvärmare bärnstensfärgad.
+- **Låsskärmen:** rubriken "Förvärmning", en nedräkning som tickar på telefonen, sluttiden uppe till höger och en
+  stapel som töms. Förvärmning är blå, motorvärmare bärnstensfärgad. Har du flera bilar står modellen i rubriken
+  ("Förvärmning · XC60").
 - **Dynamic Island:** ikonen och nedräkningen.
-- **Uppdateringar** skickas tyst ungefär 15 gånger under tiden, så att stapeln rör sig utan att telefonen aviserar igen.
-  Nedräkningen går mot en fast sluttid och visar därför rätt även om en uppdatering kommer fram sent.
+- **Apple Watch** (Smart Stack, watchOS 11/iOS 18 eller senare): rubriken, bilens namn, sluttiden uppe till höger och
+  nedräkningen med en stapel som töms.
+- **Inga uppdateringar behövs:** nedräkningen och stapeln går på telefonen och klockan mot en fast sluttid. Bara start,
+  "Klar" och borttagning skickas, så iOS har inget att strypa.
 - **När tiden är ute** visas "Klar" i grönt i tio minuter. Sedan tas aktiviteten bort från låsskärmen.
 - **Stoppar du i förväg** (reglaget eller knappen Stoppa i notisen) tas aktiviteten bort direkt. Tog bilen inte emot
   stoppet visas ett fel; reglaget slås ändå av, eftersom Volvos API inte kan bekräfta läget.
