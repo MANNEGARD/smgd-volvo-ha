@@ -367,7 +367,7 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
     def _car_name(self) -> str:
         return f"{MANUFACTURER} {self.runtime.context.vehicle.description.model}"
 
-    def _end_clock(self) -> str:
+    def end_clock(self) -> str:
         """Sluttiden som klockslag (lokal tid)."""
         return (
             dt_util.as_local(self._end_time).strftime("%H:%M") if self._end_time else ""
@@ -389,7 +389,7 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
             accent=self.entity_description.accent,
             icon=self.entity_description.icon or "mdi:car",
             end_timestamp=int(self._end_time.timestamp()),
-            short_text=self._end_clock(),
+            short_text=self.end_clock(),
         )
 
     async def _finish_notification(self) -> None:

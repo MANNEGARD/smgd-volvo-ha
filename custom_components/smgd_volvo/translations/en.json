@@ -51,8 +51,22 @@
   "options": {
     "step": {
       "init": {
+        "title": "SMGD Volvo",
+        "menu_options": {
+          "vehicle_settings": "Per-vehicle settings",
+          "shortcuts": "Shortcuts for Apple Watch and Siri"
+        }
+      },
+      "vehicle_settings": {
         "title": "Per-vehicle settings",
         "description": "Durations (minutes) for climatization and engine, and which mobile_app notify targets get the Live Activity countdown. Fields are prefixed with the vehicle VIN."
+      },
+      "shortcuts": {
+        "title": "Shortcuts for Apple Watch and Siri",
+        "description": "Use these addresses in the Shortcuts app with the **Get Contents of URL** action, method **POST**. This works on Apple Watch without picking an entity. Turn on **Show on Apple Watch** in the shortcut details. The reply is a short text the shortcut can show or speak.\n\nKeep the addresses secret: anyone who has one can start the car.\n\n{urls}",
+        "data": {
+          "regenerate": "Create new addresses (the old ones stop working)"
+        }
       }
     }
   },

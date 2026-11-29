@@ -17,11 +17,13 @@ Stack: Python (Home Assistant custom component), installeras via HACS.
 
 **Byggt:** auth, API-lager, datahämtning (flera bilar, anropsintervall anpassade till dygnskvoten),
 `manifest.json`, `__init__.py`, `config_flow.py`, reglagen som switchar med optimistisk timer, livenotiser med
-nedräkning, tjänster för Siri Shortcuts, översättningar (sv/en). Version 0.1.7.
+nedräkning, tjänster för Siri Shortcuts, genvägsadresser (webhook) för Apple Watch, översättningar (sv/en).
+Version 0.1.7.
 
 **Kontrollerat:** integrationen laddar i Home Assistant (0.1.0 hos ägaren). Sedan 0.1.5 finns tester i `tests/`:
-- Fristående (körs av utgåveflödet, `pytest`): notisdatat (`live_payload.py`) och valet av bil (`selection.py`). De två
-  modulerna importerar inget från Home Assistant just för att kunna provas så.
+- Fristående (körs av utgåveflödet, `pytest`): notisdatat (`live_payload.py`), valet av bil (`selection.py`) och
+  genvägsadressernas tolkning och svar (`shortcut_actions.py`). Modulerna importerar inget från Home Assistant just för
+  att kunna provas så. Webhooken själv (`shortcuts.py`) och alternativsteget är inte provade i en HA-instans.
 - I en riktig Home Assistant-instans med en låtsasbil (`tests/test_switch_ha.py`, körs lokalt med
   `pip install pytest-homeassistant-custom-component volvocarsapi`): start, misslyckad start, inga pushar under
   nedräkningen, rubrik med flera bilar, stopp,
@@ -45,6 +47,14 @@ så hur fälten ritas är kontrollerat i appens källkod (`home-assistant/iOS`, 
    påstår motsatsen ("critical_text always shows") – källkoden vinner, men det är inte provat på en riktig telefon.
 3. **Rubriken** är kort för klockans smala rad: bara funktionen ("Förvärmning"), plus modellen när kontot har flera
    bilar. Meddelandet är bilens namn (syns på klockan; på låsskärmen ersätts det av nedräkningen).
+
+**Apple Watch och genvägar (beslut 2026-11-29, 0.1.7):** HA-appens genvägsåtgärder (t.ex. *Control switch*) slår upp
+entiteten i appens lokala lista (`IntentSwitchEntity`/`ControlEntityProvider` i `home-assistant/iOS`); på klockan finns
+den inte, så Genvägar frågar efter entiteten igen. Integrationen har därför en hemlig webhook per post
+(`entry.data["webhook_id"]`, `shortcuts.py`) som anropas med Genvägars inbyggda "Hämta innehåll från URL", som går på
+klockan. Bara POST (en länkförhandsvisning får inte starta bilen), `local_only=False` (ska gå från klockan på stan),
+molnadress via Nabu Casa om abonnemang finns. Adresserna visas och byts under Konfigurera → Genvägar. Alternativ utan
+genväg: lägg till switch-entiteten i HA-appens objektlista för klockan (`MagicItem`, entiteter som kan slås av/på).
 
 **Utgåvor:** HACS läser versionen ur GitHubs utgåvor. Höj `version` i `manifest.json` på `main`, så skapar flödet
 `.github/workflows/release.yml` utgåvan `v<version>` mot just den commiten. Flödet kontrollerar först Python-syntax,

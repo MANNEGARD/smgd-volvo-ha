@@ -37,6 +37,7 @@ from .const import (
     CONF_CLIENT_ID,
     CONF_CLIENT_SECRET,
     CONF_VINS,
+    CONF_WEBHOOK_ID,
     DOMAIN,
     PLATFORMS,
     SERVICE_START_CLIMATIZATION,
@@ -52,6 +53,8 @@ from .coordinator import (
     build_vehicle_runtime,
 )
 from .selection import SelectionError, pick
+from .shortcuts import async_register as async_register_shortcuts
+from .shortcuts import new_webhook_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -176,6 +179,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmgdVolvoConfigEntry) ->
 
     entry.runtime_data = SmgdVolvoData(tokens=tokens, vehicles=vehicles)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+
+    # Hemlig adress för genvägar på Apple Watch/iPhone (se shortcuts.py). Skapas första gången.
+    if not entry.data.get(CONF_WEBHOOK_ID):
+        hass.config_entries.async_update_entry(
+            entry, data={**entry.data, CONF_WEBHOOK_ID: new_webhook_id()}
+        )
+    async_register_shortcuts(hass, entry)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
 

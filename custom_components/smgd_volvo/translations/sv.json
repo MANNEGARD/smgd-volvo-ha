@@ -51,8 +51,22 @@
   "options": {
     "step": {
       "init": {
+        "title": "SMGD Volvo",
+        "menu_options": {
+          "vehicle_settings": "Inställningar per bil",
+          "shortcuts": "Genvägar för Apple Watch och Siri"
+        }
+      },
+      "vehicle_settings": {
         "title": "Inställningar per bil",
         "description": "Tider (minuter) för förvärmning och motorvärmare samt vilka mobile_app-notismål som får Live Activity-nedräkningen. Fälten är prefixade med bilens VIN."
+      },
+      "shortcuts": {
+        "title": "Genvägar för Apple Watch och Siri",
+        "description": "Använd de här adresserna i appen Genvägar med åtgärden **Hämta innehåll från URL**, metod **POST**. Det fungerar på Apple Watch utan att du behöver välja entitet. Slå på **Visa på Apple Watch** i genvägens detaljer. Svaret är en kort text som genvägen kan visa eller läsa upp.\n\nHåll adresserna hemliga: den som har en adress kan starta bilen.\n\n{urls}",
+        "data": {
+          "regenerate": "Skapa nya adresser (de gamla slutar fungera)"
+        }
       }
     }
   },
