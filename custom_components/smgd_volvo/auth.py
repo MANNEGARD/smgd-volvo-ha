@@ -21,13 +21,13 @@ import asyncio
 import base64
 import logging
 import time
+from dataclasses import dataclass
 from http import HTTPStatus
 from typing import Any, cast
 
 from aiohttp import ClientError
-from volvocarsapi.auth import AccessTokenManager, get_volvoid_server
+from volvocarsapi.auth import AccessTokenManager
 from volvocarsapi.models import VolvoApiException
-from volvocarsapi.scopes import RestrictedScope
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -46,13 +46,75 @@ REAUTH_ERRORS = frozenset({"invalid_grant", "invalid_client", "unauthorized_clie
 REFRESH_MARGIN = 60
 _TOKEN_TIMEOUT = 30
 
-# Behörigheter som aldrig begärs (laddboxstyrning används inte).
-_EXCLUDED_SCOPES = {RestrictedScope.WALLBOX_WRITE.value, RestrictedScope.WALLBOX_CONTROL.value}
+# Volvo ID-server väljs utifrån Client ID. Inlineat här (i stället för volvocarsapi.get_volvoid_server)
+# så integrationen fungerar oavsett volvocarsapi-version – 0.5.0 (som HA:s inbyggda Volvo-integration
+# använder) saknar både get_volvoid_server och den nya serverns scopes.
+_LEGACY_CLIENT_ID_PREFIX = "dc-"  # nya appar börjar på "vid-dc-"; gamla på "dc-"
+
+# Laddboxstyrning begärs aldrig.
+_EXCLUDED_SCOPES: frozenset[str] = frozenset(
+    {"energy_device:wallbox:write", "energy_device:wallbox:control"}
+)
+
+_NEW_SCOPES: tuple[str, ...] = (
+    "openid", "conve:battery_charge_level", "conve:brake_status",
+    "conve:climatization_start_stop", "conve:command_accessibility", "conve:commands",
+    "conve:connectivity_status", "conve:diagnostics_engine_status",
+    "conve:diagnostics_workshop", "conve:doors_status", "conve:engine_status",
+    "conve:environment", "conve:fuel_status", "conve:lock_status", "conve:navigation",
+    "conve:odometer_status", "conve:trip_statistics", "conve:tyre_status",
+    "conve:vehicle_relation", "conve:warnings", "conve:windows_status",
+    "energy:capability:read", "energy:state:read",
+    "energy_device:user_id_token:readwrite", "energy_device:wallbox:read",
+    "conve:lock", "conve:unlock", "conve:engine_start_stop", "conve:honk_flash",
+    "location:read", "energy_device:wallbox:write", "energy_device:wallbox:control",
+)
+
+_LEGACY_SCOPES: tuple[str, ...] = (
+    "openid", "conve:battery_charge_level", "conve:brake_status",
+    "conve:climatization_start_stop", "conve:command_accessibility", "conve:commands",
+    "conve:diagnostics_engine_status", "conve:diagnostics_workshop", "conve:doors_status",
+    "conve:engine_status", "conve:fuel_status", "conve:lock_status",
+    "conve:odometer_status", "conve:trip_statistics", "conve:tyre_status",
+    "conve:vehicle_relation", "conve:warnings", "conve:windows_status",
+    "energy:capability:read", "energy:state:read", "conve:lock", "conve:unlock",
+    "conve:engine_start_stop", "conve:honk_flash", "location:read",
+)
+
+
+@dataclass(frozen=True)
+class _VolvoIdServer:
+    """En Volvo ID-server (ersätter volvocarsapi.auth.VolvoIdServer)."""
+
+    authorize_url: str
+    token_url: str
+    all_scopes: tuple[str, ...]
+
+
+_NEW_SERVER = _VolvoIdServer(
+    "https://auth.volvocars.com/realms/volvocars/protocol/openid-connect/auth",
+    "https://auth.volvocars.com/realms/volvocars/protocol/openid-connect/token",
+    _NEW_SCOPES,
+)
+_LEGACY_SERVER = _VolvoIdServer(
+    "https://volvoid.eu.volvocars.com/as/authorization.oauth2",
+    "https://volvoid.eu.volvocars.com/as/token.oauth2",
+    _LEGACY_SCOPES,
+)
+
+
+def _get_volvoid_server(client_id: str) -> _VolvoIdServer:
+    """Rätt Volvo ID-server utifrån Client ID."""
+    return (
+        _LEGACY_SERVER
+        if client_id.startswith(_LEGACY_CLIENT_ID_PREFIX)
+        else _NEW_SERVER
+    )
 
 
 def scopes_for(client_id: str) -> list[str]:
     """Behörigheterna som begärs vid inloggning (samma som den inbyggda integrationen + motorstart)."""
-    server = get_volvoid_server(client_id)
+    server = _get_volvoid_server(client_id)
     return [s for s in server.all_scopes if s not in _EXCLUDED_SCOPES]
 
 
@@ -82,7 +144,7 @@ class VolvoOAuth2Implementation(LocalOAuth2ImplementationWithPkce):
     """OAuth2 med PKCE mot rätt Volvo ID-server, klienten autentiseras med HTTP Basic."""
 
     def __init__(self, hass: HomeAssistant, client_id: str, client_secret: str) -> None:
-        server = get_volvoid_server(client_id)
+        server = _get_volvoid_server(client_id)
         super().__init__(
             hass,
             DOMAIN,

@@ -1,0 +1,447 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Volvo-app (utvecklaruppgifter)",
+        "description": "Ange Client ID och Client Secret från din Volvo-app på developer.volvocars.com.",
+        "data": {
+          "client_id": "Client ID",
+          "client_secret": "Client Secret"
+        }
+      },
+      "api_key": {
+        "title": "API-nyckel",
+        "description": "Ange VCC API-nyckeln (Primary/Secondary) från din Volvo-app.",
+        "data": {
+          "api_key": "API-nyckel"
+        }
+      },
+      "vehicles": {
+        "title": "Välj bilar",
+        "description": "Välj vilka bilar på kontot som ska läggas till.",
+        "data": {
+          "vins": "Bilar"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Logga in igen",
+        "description": "Behörigheten för {name} behöver förnyas. Logga in igen."
+      }
+    },
+    "error": {
+      "cannot_load_vehicles": "Kunde inte läsa in bilar. Kontrollera API-nyckeln.",
+      "no_vehicles": "Inga bilar hittades på kontot."
+    },
+    "abort": {
+      "already_configured": "Kontot är redan konfigurerat.",
+      "reauth_successful": "Inloggningen förnyades.",
+      "no_vehicles": "Inga bilar hittades på kontot.",
+      "oauth_error": "Fel vid inloggning.",
+      "oauth_timeout": "Tidsgränsen för inloggning överskreds.",
+      "oauth_unauthorized": "Inloggningen avvisades.",
+      "oauth_failed": "Inloggningen misslyckades.",
+      "missing_configuration": "Integrationen är inte konfigurerad.",
+      "authorize_url_timeout": "Tidsgränsen överskreds när inloggningslänken skulle genereras.",
+      "no_url_available": "Ingen inloggningslänk tillgänglig."
+    },
+    "create_entry": {
+      "default": "Inloggning lyckades."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Inställningar per bil",
+        "description": "Tider (minuter) för förvärmning och motorvärmare samt vilka mobile_app-notismål som får Live Activity-nedräkningen. Fälten är prefixade med bilens VIN."
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "brake_fluid_level_warning": {
+        "name": "Bromsvätska"
+      },
+      "brake_light_center_warning": {
+        "name": "Bromsljus mitten"
+      },
+      "brake_light_left_warning": {
+        "name": "Bromsljus vänster"
+      },
+      "brake_light_right_warning": {
+        "name": "Bromsljus höger"
+      },
+      "coolant_level_warning": {
+        "name": "Kylvätskenivå"
+      },
+      "daytime_running_light_left_warning": {
+        "name": "Varselljus vänster"
+      },
+      "daytime_running_light_right_warning": {
+        "name": "Varselljus höger"
+      },
+      "door_front_left": {
+        "name": "Dörr fram vänster"
+      },
+      "door_front_right": {
+        "name": "Dörr fram höger"
+      },
+      "door_rear_left": {
+        "name": "Dörr bak vänster"
+      },
+      "door_rear_right": {
+        "name": "Dörr bak höger"
+      },
+      "engine_status": {
+        "name": "Motorstatus"
+      },
+      "fog_light_front_warning": {
+        "name": "Dimljus fram"
+      },
+      "fog_light_rear_warning": {
+        "name": "Dimljus bak"
+      },
+      "hazard_lights_warning": {
+        "name": "Varningsblinkers"
+      },
+      "high_beam_left_warning": {
+        "name": "Helljus vänster"
+      },
+      "high_beam_right_warning": {
+        "name": "Helljus höger"
+      },
+      "hood": {
+        "name": "Motorhuv"
+      },
+      "low_beam_left_warning": {
+        "name": "Halvljus vänster"
+      },
+      "low_beam_right_warning": {
+        "name": "Halvljus höger"
+      },
+      "oil_level_warning": {
+        "name": "Oljenivå"
+      },
+      "position_light_front_left_warning": {
+        "name": "Parkeringsljus fram vänster"
+      },
+      "position_light_front_right_warning": {
+        "name": "Parkeringsljus fram höger"
+      },
+      "position_light_rear_left_warning": {
+        "name": "Parkeringsljus bak vänster"
+      },
+      "position_light_rear_right_warning": {
+        "name": "Parkeringsljus bak höger"
+      },
+      "registration_plate_light_warning": {
+        "name": "Skyltbelysning"
+      },
+      "reverse_lights_warning": {
+        "name": "Backljus"
+      },
+      "side_mark_lights_warning": {
+        "name": "Sidomarkeringsljus"
+      },
+      "sunroof": {
+        "name": "Taklucka"
+      },
+      "tailgate": {
+        "name": "Baklucka"
+      },
+      "tank_lid": {
+        "name": "Tanklock"
+      },
+      "tire_front_left": {
+        "name": "Däck fram vänster"
+      },
+      "tire_front_right": {
+        "name": "Däck fram höger"
+      },
+      "tire_rear_left": {
+        "name": "Däck bak vänster"
+      },
+      "tire_rear_right": {
+        "name": "Däck bak höger"
+      },
+      "turn_indication_front_left_warning": {
+        "name": "Blinkers fram vänster"
+      },
+      "turn_indication_front_right_warning": {
+        "name": "Blinkers fram höger"
+      },
+      "turn_indication_rear_left_warning": {
+        "name": "Blinkers bak vänster"
+      },
+      "turn_indication_rear_right_warning": {
+        "name": "Blinkers bak höger"
+      },
+      "washer_fluid_level_warning": {
+        "name": "Spolarvätska"
+      },
+      "window_front_left": {
+        "name": "Fönster fram vänster"
+      },
+      "window_front_right": {
+        "name": "Fönster fram höger"
+      },
+      "window_rear_left": {
+        "name": "Fönster bak vänster"
+      },
+      "window_rear_right": {
+        "name": "Fönster bak höger"
+      }
+    },
+    "button": {
+      "climatization_start": {
+        "name": "Start climatization"
+      },
+      "climatization_stop": {
+        "name": "Stop climatization"
+      },
+      "engine_start": {
+        "name": "Start engine"
+      },
+      "engine_stop": {
+        "name": "Stop engine"
+      },
+      "flash": {
+        "name": "Blinka"
+      },
+      "honk": {
+        "name": "Tuta"
+      },
+      "honk_flash": {
+        "name": "Tuta och blinka"
+      },
+      "lock_reduced_guard": {
+        "name": "Lås (reducerat skydd)"
+      }
+    },
+    "device_tracker": {
+      "location": {
+        "name": "Position"
+      }
+    },
+    "lock": {
+      "lock": {
+        "name": "Lås"
+      }
+    },
+    "sensor": {
+      "availability": {
+        "name": "Anslutning",
+        "state": {
+          "available": "Tillgänglig",
+          "car_in_use": "Bilen används",
+          "no_internet": "Ingen internetanslutning",
+          "ota_installation_in_progress": "Installerar uppdatering",
+          "power_saving_mode": "Energisparläge",
+          "unavailable": "Otillgänglig"
+        }
+      },
+      "average_energy_consumption": {
+        "name": "Snittförbrukning energi (resa manuell)"
+      },
+      "average_energy_consumption_automatic": {
+        "name": "Snittförbrukning energi (resa automatisk)"
+      },
+      "average_energy_consumption_charge": {
+        "name": "Snittförbrukning energi sedan laddning"
+      },
+      "average_fuel_consumption": {
+        "name": "Snittförbrukning bränsle (resa manuell)"
+      },
+      "average_fuel_consumption_automatic": {
+        "name": "Snittförbrukning bränsle (resa automatisk)"
+      },
+      "average_speed": {
+        "name": "Snitthastighet (resa manuell)"
+      },
+      "average_speed_automatic": {
+        "name": "Snitthastighet (resa automatisk)"
+      },
+      "battery_capacity": {
+        "name": "Batterikapacitet"
+      },
+      "battery_charge_level": {
+        "name": "Batterinivå"
+      },
+      "charger_connection_status": {
+        "name": "Laddanslutning",
+        "state": {
+          "connected": "Ansluten",
+          "disconnected": "Frånkopplad",
+          "fault": "Fel"
+        }
+      },
+      "charging_current_limit": {
+        "name": "Laddgräns"
+      },
+      "charging_power": {
+        "name": "Laddeffekt"
+      },
+      "charging_power_status": {
+        "name": "Laddeffektstatus",
+        "state": {
+          "fault": "Fel",
+          "initialization": "Initierar",
+          "no_power_available": "Ingen effekt",
+          "power_available_but_not_activated": "Effekt tillgänglig",
+          "providing_power": "Levererar effekt"
+        }
+      },
+      "charging_status": {
+        "name": "Laddstatus",
+        "state": {
+          "charging": "Laddar",
+          "discharging": "Urladdar",
+          "done": "Klar",
+          "error": "Fel",
+          "idle": "Vilande",
+          "scheduled": "Schemalagd"
+        }
+      },
+      "charging_type": {
+        "name": "Laddtyp",
+        "state": {
+          "ac": "AC",
+          "dc": "DC",
+          "none": "Ingen"
+        }
+      },
+      "direction": {
+        "name": "Riktning"
+      },
+      "distance_to_empty_battery": {
+        "name": "Räckvidd (batteri)"
+      },
+      "distance_to_empty_tank": {
+        "name": "Räckvidd (tank)"
+      },
+      "distance_to_service": {
+        "name": "Sträcka till service"
+      },
+      "engine_time_to_service": {
+        "name": "Tid till motorservice"
+      },
+      "estimated_charging_time": {
+        "name": "Beräknad laddtid"
+      },
+      "fuel_amount": {
+        "name": "Bränslemängd"
+      },
+      "odometer": {
+        "name": "Vägmätare"
+      },
+      "service_warning": {
+        "name": "Service",
+        "state": {
+          "distance_driven_almost_time_for_service": "Snart dags för service (sträcka)",
+          "distance_driven_overdue_for_service": "Service försenad (sträcka)",
+          "distance_driven_time_for_service": "Dags för service (sträcka)",
+          "engine_hours_almost_time_for_service": "Snart dags för motorservice",
+          "engine_hours_overdue_for_service": "Motorservice försenad",
+          "engine_hours_time_for_service": "Dags för motorservice",
+          "no_warning": "Ingen varning",
+          "regular_maintenance_almost_time_for_service": "Snart dags för service",
+          "regular_maintenance_overdue_for_service": "Service försenad",
+          "regular_maintenance_time_for_service": "Dags för service",
+          "unknown_warning": "Okänd varning"
+        }
+      },
+      "target_battery_charge_level": {
+        "name": "Mål batterinivå"
+      },
+      "time_to_service": {
+        "name": "Tid till service"
+      },
+      "trip_meter_automatic": {
+        "name": "Tripmätare (automatisk)"
+      },
+      "trip_meter_manual": {
+        "name": "Tripmätare (manuell)"
+      },
+      "climatization_end_time": {
+        "name": "Förvärmning klar"
+      },
+      "engine_end_time": {
+        "name": "Motorvärmare klar"
+      }
+    },
+    "switch": {
+      "climatization": {
+        "name": "Förvärmning"
+      },
+      "engine": {
+        "name": "Motorvärmare"
+      }
+    }
+  },
+  "exceptions": {
+    "command_failure": {
+      "message": "Kommandot {command} misslyckades. Status: {status}. Meddelande: {message}"
+    },
+    "unauthorized": {
+      "message": "Autentiseringen misslyckades. {message}"
+    },
+    "no_vehicle": {
+      "message": "Kunde inte hämta bildetaljer."
+    },
+    "update_failed": {
+      "message": "Kunde inte uppdatera data."
+    },
+    "no_switch": {
+      "message": "Hittade ingen matchande SMGD Volvo-bil för kommandot."
+    }
+  },
+  "services": {
+    "start_climatization": {
+      "name": "Starta förvärmning",
+      "description": "Startar förvärmning (bränslevärmare/klimat). Anropbar från Siri Shortcuts.",
+      "fields": {
+        "vin": {
+          "name": "Bil (VIN)",
+          "description": "Valfritt. VIN för en specifik bil. Utelämna för alla bilar."
+        },
+        "minutes": {
+          "name": "Minuter",
+          "description": "Valfritt. Hur länge reglaget/nedräkningen ska gälla (5–60)."
+        }
+      }
+    },
+    "stop_climatization": {
+      "name": "Stoppa förvärmning",
+      "description": "Stoppar förvärmning.",
+      "fields": {
+        "vin": {
+          "name": "Bil (VIN)",
+          "description": "Valfritt. VIN för en specifik bil. Utelämna för alla bilar."
+        }
+      }
+    },
+    "start_engine": {
+      "name": "Starta motorn",
+      "description": "Fjärrstartar motorn. Anropbar från Siri Shortcuts.",
+      "fields": {
+        "vin": {
+          "name": "Bil (VIN)",
+          "description": "Valfritt. VIN för en specifik bil. Utelämna för alla bilar."
+        },
+        "minutes": {
+          "name": "Minuter",
+          "description": "Valfritt. Körtid i minuter (1–15, Volvos gräns)."
+        }
+      }
+    },
+    "stop_engine": {
+      "name": "Stäng av motorn",
+      "description": "Stänger av den fjärrstartade motorn.",
+      "fields": {
+        "vin": {
+          "name": "Bil (VIN)",
+          "description": "Valfritt. VIN för en specifik bil. Utelämna för alla bilar."
+        }
+      }
+    }
+  }
+}

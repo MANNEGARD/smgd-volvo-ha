@@ -47,17 +47,21 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up locks."""
-    coordinators = entry.runtime_data.interval_coordinators
-    async_add_entities(
-        [
-            VolvoLock(coordinator, description)
-            for coordinator in coordinators
-            for description in _DESCRIPTIONS
-            if description.required_command_key
-            in entry.runtime_data.context.supported_commands
-            and description.api_field in coordinator.data
-        ]
-    )
+    entities: list[VolvoLock] = []
+    for runtime in entry.runtime_data.vehicles.values():
+        seen: set[str] = set()
+        for coordinator in runtime.interval_coordinators:
+            for description in _DESCRIPTIONS:
+                if description.key in seen:
+                    continue
+                if (
+                    description.required_command_key
+                    in runtime.context.supported_commands
+                    and description.api_field in (coordinator.data or {})
+                ):
+                    entities.append(VolvoLock(coordinator, description))
+                    seen.add(description.key)
+    async_add_entities(entities)
 
 
 class VolvoLock(VolvoEntity, LockEntity):

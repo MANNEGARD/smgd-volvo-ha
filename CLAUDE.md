@@ -27,5 +27,13 @@ Stack: Python (Home Assistant custom component).
 - Stöd för flera bilar, med livenotiser valbara per bil.
 
 **Olöst (API-begränsning):** Volvos officiella API saknar klimatstatus → "är värmaren igång just nu?"
-kan inte bekräftas för klimat/bränslevärmare. Reverse engineering av Volvos app/inofficiella
-API är nedlagt.
+kan inte bekräftas för klimat/bränslevärmare via det officiella API:t.
+
+## Beslutsändring (2026-11-28): reverse engineering återupptaget
+Tidigare beslut ("reverse engineering av Volvos app/inofficiella API är nedlagt") är **upphävt av
+ägaren 2026-11-28**. Ägaren valde uttryckligen "undersök + bygg" efter att ha fått riskerna
+redovisade (Volvos ToS, inofficiella endpoints kan brytas/spärras, blandar officiellt + inofficiellt,
+skörare underhåll). Syfte: hitta hur Volvos egen app hämtar **klimatstatus** så att "går värmaren
+just nu?" kan besvaras på riktigt i stället för enbart optimistiskt tillstånd.
+Grundintegrationen byggs fortsatt på det officiella API:t; inofficiella endpoints läggs till som
+komplement och redovisas ärligt (källa: dekompilerad `se.volvo.vcc`-APK).

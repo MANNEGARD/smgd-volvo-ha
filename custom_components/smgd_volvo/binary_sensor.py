@@ -365,13 +365,17 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up binary sensors."""
-    coordinators = entry.runtime_data.interval_coordinators
-    async_add_entities(
-        VolvoBinarySensor(coordinator, description)
-        for coordinator in coordinators
-        for description in _DESCRIPTIONS
-        if description.api_field in coordinator.data
-    )
+    entities: list[VolvoBinarySensor] = []
+    for runtime in entry.runtime_data.vehicles.values():
+        seen: set[str] = set()
+        for coordinator in runtime.interval_coordinators:
+            for description in _DESCRIPTIONS:
+                if description.key in seen:
+                    continue
+                if description.api_field in (coordinator.data or {}):
+                    entities.append(VolvoBinarySensor(coordinator, description))
+                    seen.add(description.key)
+    async_add_entities(entities)
 
 
 class VolvoBinarySensor(VolvoEntity, BinarySensorEntity):

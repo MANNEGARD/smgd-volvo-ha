@@ -100,6 +100,8 @@ class SmgdVolvoData:
 
 
 type SmgdVolvoConfigEntry = ConfigEntry[SmgdVolvoData]
+# Alias så plattformarna kan importera ett kort namn.
+type VolvoConfigEntry = SmgdVolvoConfigEntry
 type CoordinatorData = dict[str, VolvoCarsApiBaseModel | None]
 
 

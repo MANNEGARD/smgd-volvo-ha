@@ -1,0 +1,14 @@
+{
+  "domain": "smgd_volvo",
+  "name": "SMGD Volvo",
+  "codeowners": ["@MANNEGARD"],
+  "config_flow": true,
+  "dependencies": ["http", "repairs"],
+  "documentation": "https://github.com/MANNEGARD/smgd-volvo-ha",
+  "integration_type": "hub",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/MANNEGARD/smgd-volvo-ha/issues",
+  "loggers": ["volvocarsapi"],
+  "requirements": ["volvocarsapi>=0.5.0"],
+  "version": "0.1.3"
+}
