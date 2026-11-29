@@ -17,7 +17,7 @@ Stack: Python (Home Assistant custom component), installeras via HACS.
 
 **Byggt:** auth, API-lager, datahämtning (flera bilar, anropsintervall anpassade till dygnskvoten),
 `manifest.json`, `__init__.py`, `config_flow.py`, reglagen som switchar med optimistisk timer, livenotiser med
-nedräkning, tjänster för Siri Shortcuts, översättningar (sv/en). Version 0.1.5.
+nedräkning, tjänster för Siri Shortcuts, översättningar (sv/en). Version 0.1.6.
 
 **Kontrollerat:** integrationen laddar i Home Assistant (0.1.0 hos ägaren). Sedan 0.1.5 finns tester i `tests/`:
 - Fristående (körs av utgåveflödet, `pytest`): notisdatat (`live_payload.py`) och valet av bil (`selection.py`). De två
@@ -29,7 +29,10 @@ nedräkning, tjänster för Siri Shortcuts, översättningar (sv/en). Version 0.
 
 **Live Activity-fälten** följer companion-appens dokumentation
 (https://companion.home-assistant.io/docs/notifications/live-activities). Testet `test_only_documented_fields_are_sent`
-har listan över dokumenterade fält – lägg inte till fält som inte står där.
+har listan över dokumenterade fält – lägg inte till fält som inte står där. Två saker ur dokumentationens diagram som
+är lätta att få fel: (1) Dynamic Islands kompakta läge visar nedräkningen, men `critical_text` **ersätter** den – skicka
+därför inte `critical_text` medan nedräkningen går (0.1.5 gjorde det; rättat i 0.1.6). (2) På låsskärmen ersätter
+nedräkningen meddelanderaden, så funktionens namn står i rubriken.
 
 **Utgåvor:** HACS läser versionen ur GitHubs utgåvor. Höj `version` i `manifest.json` på `main`, så skapar flödet
 `.github/workflows/release.yml` utgåvan `v<version>` mot just den commiten. Flödet kontrollerar först Python-syntax,

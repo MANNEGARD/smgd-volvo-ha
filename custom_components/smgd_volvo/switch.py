@@ -373,7 +373,6 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
             end_timestamp=int(self._end_time.timestamp()),
             remaining_seconds=remaining,
             total_seconds=self._total_seconds or remaining,
-            short_text=self._end_clock(),
             update=True,
         )
 
@@ -396,16 +395,20 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
     # --- notiser ---------------------------------------------------------------------------
 
     def _notif_title(self) -> str:
-        return f"{MANUFACTURER} {self.runtime.context.vehicle.description.model}"
+        # Funktionen står i rubriken: på låsskärmen ersätter nedräkningen meddelanderaden, så
+        # rubriken är det enda som hela tiden säger vad det är som räknar ned.
+        model = self.runtime.context.vehicle.description.model
+        return f"{self.entity_description.feature_name} · {MANUFACTURER} {model}"
 
     def _end_clock(self) -> str:
-        """Sluttiden som klockslag (lokal tid) – den korta texten i Dynamic Island."""
+        """Sluttiden som klockslag (lokal tid)."""
         return (
             dt_util.as_local(self._end_time).strftime("%H:%M") if self._end_time else ""
         )
 
     def _running_message(self) -> str:
-        return f"{self.entity_description.feature_name} · klar {self._end_clock()}"
+        # Visas där nedräkningen inte tar meddelanderadens plats (vanlig notis, Android).
+        return f"Klar {self._end_clock()}"
 
     async def _start_notification(self) -> None:
         targets = self._live_targets()
@@ -423,7 +426,6 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
             end_timestamp=int(self._end_time.timestamp()),
             remaining_seconds=self._total_seconds,
             total_seconds=self._total_seconds,
-            short_text=self._end_clock(),
         )
 
     async def _finish_notification(self) -> None:
@@ -435,7 +437,7 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
             targets,
             tag=live_tag(self.vin, self.entity_description.key),
             title=self._notif_title(),
-            message=f"{self.entity_description.feature_name} klar",
+            message="Klar",
             accent=COLOR_DONE,
             icon=self.entity_description.icon or "mdi:car",
             short_text="Klar",

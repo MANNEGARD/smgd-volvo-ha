@@ -41,7 +41,6 @@ async def async_push_live_activity(
     end_timestamp: int,
     remaining_seconds: int,
     total_seconds: int,
-    short_text: str,
     action_id: str | None = None,
     update: bool = False,
 ) -> None:
@@ -58,7 +57,6 @@ async def async_push_live_activity(
             end_timestamp=end_timestamp,
             remaining_seconds=remaining_seconds,
             total_seconds=total_seconds,
-            short_text=short_text,
             action_id=action_id,
             update=update,
         ),
