@@ -18,7 +18,7 @@ Stack: Python (Home Assistant custom component), installeras via HACS.
 **Byggt:** auth, API-lager, datahämtning (flera bilar, anropsintervall anpassade till dygnskvoten),
 `manifest.json`, `__init__.py`, `config_flow.py`, reglagen som switchar med optimistisk timer, livenotiser med
 nedräkning, tjänster för Siri Shortcuts, genvägsadresser (webhook) för Apple Watch, översättningar (sv/en).
-Version 0.1.9.
+Version 0.1.10.
 
 **Kontrollerat:** integrationen laddar i Home Assistant (0.1.0 hos ägaren). Sedan 0.1.5 finns tester i `tests/`:
 - Fristående (körs av utgåveflödet, `pytest`): notisdatat (`live_payload.py`), valet av bil (`selection.py`) och
@@ -56,8 +56,16 @@ så hur fälten ritas är kontrollerat i appens källkod (`home-assistant/iOS`, 
 
 **Motorn startar → förvärmningen av (ägarens önskemål 2026-11-29, 0.1.9):** när `engineStatus` slår om till `RUNNING`
 medan förvärmningsreglaget är på slås det av lokalt och livenotisen tas bort, utan stoppkommando (`engine_rule.py`,
-fristående testad; kopplingen i `switch.py` lyssnar på den medelsnabba koordinatorn). Bara en övergång räknas, och en
-rapport med tidsstämpel före förvärmningens start ignoreras. Motorstartsreglaget påverkas inte. Inte provat mot bilen –
+fristående testad; kopplingen i `switch.py` lyssnar på den medelsnabba koordinatorn och prövar även direkt när
+reglaget läggs till). Bilens tidsstämpel för "kör" avgör: efter förvärmningens start → av, före → ignoreras. Utan
+tidsstämpel krävs en sedd övergång. (0.1.9 krävde alltid en sedd övergång och slog därför aldrig till hos ägaren, se
+omladdningen nedan.) Motorstartsreglaget påverkas inte.
+
+**Ingen omladdning när token förnyas (0.1.10):** token sparas i posten vid varje förnyelse, ofta var fjärde minut
+(Volvos access token kan gälla fem minuter). Till och med 0.1.9 laddade uppdateringslyssnaren om hela integrationen
+vid varje ändring av posten – entiteterna blev otillgängliga var fjärde minut och allt hämtades på nytt från Volvo.
+Nu jämförs `reload_key()` (alternativ, valda bilar, genvägsadress) och omladdning sker bara när den ändrats. Lägg till
+nya fält i `reload_key()` om de kräver omladdning; lägg aldrig till token. Inte provat mot bilen –
 om förvärmningen i sig skulle få bilen att rapportera "kör" slår reglaget av direkt; säg till i så fall.
 
 **Apple Watch och genvägar (beslut 2026-11-29, 0.1.7):** HA-appens genvägsåtgärder (t.ex. *Control switch*) slår upp

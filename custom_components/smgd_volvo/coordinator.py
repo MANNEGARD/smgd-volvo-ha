@@ -97,6 +97,8 @@ class SmgdVolvoData:
 
     tokens: TokenManager
     vehicles: dict[str, VehicleRuntime]
+    # Det som kräver omladdning när det ändras (se reload_key i __init__.py). Token ingår inte.
+    reload_key: str = ""
 
 
 type SmgdVolvoConfigEntry = ConfigEntry[SmgdVolvoData]

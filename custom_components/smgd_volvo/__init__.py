@@ -11,6 +11,7 @@ En egen integration för Volvo som ersätter den inbyggda. Skillnader mot den in
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 
 from volvocarsapi.models import VolvoApiException, VolvoAuthException, VolvoCarsVehicle
@@ -186,6 +187,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: SmgdVolvoConfigEntry) ->
             entry, data={**entry.data, CONF_WEBHOOK_ID: new_webhook_id()}
         )
     async_register_shortcuts(hass, entry)
+
+    entry.runtime_data.reload_key = reload_key(entry)
     entry.async_on_unload(entry.add_update_listener(_async_update_listener))
     return True
 
@@ -195,10 +198,32 @@ async def async_unload_entry(hass: HomeAssistant, entry: SmgdVolvoConfigEntry) -
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
 
 
+def reload_key(entry: SmgdVolvoConfigEntry) -> str:
+    """Det i posten som kräver omladdning: alternativen, valda bilar och genvägsadressen.
+
+    Token ingår inte. Den sparas i posten vid varje förnyelse – ofta var fjärde minut, eftersom Volvos
+    access token kan gälla bara fem minuter. Till och med 0.1.9 laddades hela integrationen om vid
+    varje sådan förnyelse: alla entiteter blev otillgängliga en stund, allt hämtades på nytt från
+    Volvo (dygnskvoten) och reglagen tappade det de visste om motorstatusen.
+    """
+    return json.dumps(
+        {
+            "options": entry.options,
+            "vins": list(entry.data.get(CONF_VINS, [])),
+            "webhook": entry.data.get(CONF_WEBHOOK_ID),
+        },
+        sort_keys=True,
+        default=str,
+    )
+
+
 async def _async_update_listener(
     hass: HomeAssistant, entry: SmgdVolvoConfigEntry
 ) -> None:
-    """Ladda om när alternativen (tider, notismål) ändrats."""
+    """Ladda om bara när något annat än token har ändrats."""
+    runtime_data = getattr(entry, "runtime_data", None)
+    if runtime_data is not None and runtime_data.reload_key == reload_key(entry):
+        return
     await hass.config_entries.async_reload(entry.entry_id)
 
 
