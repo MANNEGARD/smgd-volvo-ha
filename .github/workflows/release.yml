@@ -1,0 +1,108 @@
+# Skapar en GitHub-utgåva (v<version>) när versionen i manifest.json har höjts på main.
+#
+# HACS läser versionen ur utgåvorna. Förut skapades de för hand, och en utgåva kunde hamna på fel
+# commit (v0.1.3 pekar på äldre kod). Nu räcker det att höja "version" i
+# custom_components/smgd_volvo/manifest.json: utgåvan skapas mot just den commiten.
+#
+# En utgåva eller tagg som redan finns skrivs aldrig över – höj numret i stället.
+# Repot är publikt: flödet körs alltid på GitHubs byggmaskiner, aldrig på en egen.
+name: Utgåva
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "custom_components/smgd_volvo/manifest.json"
+      - ".github/workflows/release.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Kontrollera och skapa utgåva
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Läs versionen ur manifestet
+        id: meta
+        run: |
+          version="$(python3 -c "import json; print(json.load(open('custom_components/smgd_volvo/manifest.json'))['version'])")"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Versionen i manifest.json ('$version') är inte på formen 1.2.3."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Version i manifestet: $version"
+
+      - name: Kontrollera integrationens filer
+        run: |
+          set -euo pipefail
+          # Python-syntax och giltig JSON i manifest, ikoner, tjänster och översättningar.
+          python3 -m compileall -q custom_components
+          python3 - <<'PY'
+          import json, pathlib, sys
+          rot = pathlib.Path("custom_components/smgd_volvo")
+          fel = []
+          for fil in sorted(rot.rglob("*.json")):
+              try:
+                  json.loads(fil.read_text(encoding="utf-8"))
+              except ValueError as e:
+                  fel.append(f"{fil}: ogiltig JSON ({e})")
+          # Platshållare som [%key:component::lock::title%] översätts bara i Home Assistants egna
+          # integrationer. I en egen integration visas de som de står (felet i 0.1.0 och 0.1.1).
+          for fil in sorted((rot / "translations").glob("*.json")):
+              for nr, rad in enumerate(fil.read_text(encoding="utf-8").splitlines(), 1):
+                  if "[%key:" in rad:
+                      fel.append(f"{fil}:{nr}: platshållaren översätts inte i en egen integration: {rad.strip()}")
+          sv = json.loads((rot / "translations" / "sv.json").read_text(encoding="utf-8"))
+          en = json.loads((rot / "translations" / "en.json").read_text(encoding="utf-8"))
+          def nycklar(d, p=""):
+              for k, v in d.items():
+                  if isinstance(v, dict):
+                      yield from nycklar(v, f"{p}{k}.")
+                  else:
+                      yield f"{p}{k}"
+          saknas = sorted(set(nycklar(en)) ^ set(nycklar(sv)))
+          if saknas:
+              fel.append("översättningarna sv/en har olika nycklar: " + ", ".join(saknas[:10]))
+          for f in fel:
+              print(f"::error::{f}")
+          sys.exit(1 if fel else 0)
+          PY
+
+      - name: Skapa utgåvan om den inte finns
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          set -euo pipefail
+          tagg="v$VERSION"
+          # En publicerad utgåva skrivs aldrig över. Bara ett uttryckligt "finns inte" ger en ny;
+          # varje annat fel (nätverk, behörighet) avbryter i stället för att gissa.
+          if ut="$(gh release view "$tagg" --repo "$GITHUB_REPOSITORY" --json tagName 2>&1)"; then
+            echo "::notice::Utgåvan $tagg finns redan – höj version i manifest.json för en ny."
+            exit 0
+          elif ! printf '%s\n' "$ut" | grep -qi "release not found"; then
+            printf '%s\n' "$ut" >&2
+            echo "::error::Kunde inte avgöra om utgåvan $tagg finns. Ingen utgåva skapades."
+            exit 1
+          fi
+          # Finns taggen redan utan utgåva pekar den kanske på äldre kod: flytta den aldrig.
+          finns="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$tagg" --jq '.[] | select(.ref == "refs/tags/'"$tagg"'") | .object.sha')"
+          if [ -n "$finns" ] && [ "$finns" != "$GITHUB_SHA" ]; then
+            echo "::error::Taggen $tagg finns redan på en annan commit ($finns). Höj version i manifest.json."
+            exit 1
+          fi
+          gh release create "$tagg" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "$tagg" --generate-notes
+          echo "::notice::Utgåvan $tagg är skapad mot $GITHUB_SHA."
