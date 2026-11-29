@@ -18,7 +18,7 @@ Stack: Python (Home Assistant custom component), installeras via HACS.
 **Byggt:** auth, API-lager, datahämtning (flera bilar, anropsintervall anpassade till dygnskvoten),
 `manifest.json`, `__init__.py`, `config_flow.py`, reglagen som switchar med optimistisk timer, livenotiser med
 nedräkning, tjänster för Siri Shortcuts, genvägsadresser (webhook) för Apple Watch, översättningar (sv/en).
-Version 0.1.8.
+Version 0.1.9.
 
 **Kontrollerat:** integrationen laddar i Home Assistant (0.1.0 hos ägaren). Sedan 0.1.5 finns tester i `tests/`:
 - Fristående (körs av utgåveflödet, `pytest`): notisdatat (`live_payload.py`), valet av bil (`selection.py`) och
@@ -53,6 +53,12 @@ så hur fälten ritas är kontrollerat i appens källkod (`home-assistant/iOS`, 
    en knapp på iPhone.
 4. **Rubriken** är kort för klockans smala rad: bara funktionen ("Förvärmning"), plus modellen när kontot har flera
    bilar. Meddelandet är bilens namn (syns på klockan; på låsskärmen ersätts det av nedräkningen).
+
+**Motorn startar → förvärmningen av (ägarens önskemål 2026-11-29, 0.1.9):** när `engineStatus` slår om till `RUNNING`
+medan förvärmningsreglaget är på slås det av lokalt och livenotisen tas bort, utan stoppkommando (`engine_rule.py`,
+fristående testad; kopplingen i `switch.py` lyssnar på den medelsnabba koordinatorn). Bara en övergång räknas, och en
+rapport med tidsstämpel före förvärmningens start ignoreras. Motorstartsreglaget påverkas inte. Inte provat mot bilen –
+om förvärmningen i sig skulle få bilen att rapportera "kör" slår reglaget av direkt; säg till i så fall.
 
 **Apple Watch och genvägar (beslut 2026-11-29, 0.1.7):** HA-appens genvägsåtgärder (t.ex. *Control switch*) slår upp
 entiteten i appens lokala lista (`IntentSwitchEntity`/`ControlEntityProvider` i `home-assistant/iOS`); på klockan finns

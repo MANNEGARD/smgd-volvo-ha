@@ -48,6 +48,7 @@ from .const import (
     timer_signal,
 )
 from .coordinator import VehicleRuntime, VolvoConfigEntry
+from .engine_rule import engine_started
 from .entity import VolvoBaseEntity, VolvoEntityDescription
 from .notifications import (
     async_clear_live_activity,
@@ -76,6 +77,8 @@ class VolvoSwitchDescription(VolvoEntityDescription, SwitchEntityDescription):
     feature_name: str
     accent: str = COLOR_RUNNING
     send_runtime_minutes: bool = False
+    # Slå av reglaget när bilen rapporterar att motorn har startat (Volvo avbryter då förvärmningen).
+    stop_on_engine_running: bool = False
 
 
 _DESCRIPTIONS: tuple[VolvoSwitchDescription, ...] = (
@@ -92,6 +95,7 @@ _DESCRIPTIONS: tuple[VolvoSwitchDescription, ...] = (
         min_minutes=MIN_CLIMATIZATION_MINUTES,
         max_minutes=MAX_CLIMATIZATION_MINUTES,
         feature_name="Förvärmning",
+        stop_on_engine_running=True,
     ),
     VolvoSwitchDescription(
         key="engine",
@@ -148,6 +152,7 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
         self._timer_unsub: Callable[[], None] | None = None
         self._action_unsub: Callable[[], None] | None = None
         self._clear_unsub: Callable[[], None] | None = None
+        self._engine_status: str | None = None
 
     # --- alternativ (per bil) --------------------------------------------------------------
 
@@ -173,6 +178,13 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
     def end_time(self) -> datetime | None:
         """När nedräkningen slutar (UTC), eller None."""
         return self._end_time
+
+    @property
+    def started_at(self) -> datetime | None:
+        """När nedräkningen startades (UTC), eller None."""
+        if not self._end_time or not self._total_seconds:
+            return None
+        return self._end_time - timedelta(seconds=self._total_seconds)
 
     @property
     @override
@@ -215,6 +227,32 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
         self._action_unsub = self.hass.bus.async_listen(
             EVENT_NOTIFICATION_ACTION, self._handle_notification_action
         )
+
+        coordinator = getattr(self.runtime, "medium_coordinator", None)
+        if self.entity_description.stop_on_engine_running and coordinator is not None:
+            self._engine_status = self._read_engine_status()[0]
+            self.async_on_remove(coordinator.async_add_listener(self._handle_engine_update))
+
+    def _read_engine_status(self) -> tuple[str | None, datetime | None]:
+        coordinator = getattr(self.runtime, "medium_coordinator", None)
+        api_field = coordinator.get_api_field("engineStatus") if coordinator else None
+        value = getattr(api_field, "value", None)
+        return (str(value) if value is not None else None), getattr(api_field, "timestamp", None)
+
+    @callback
+    def _handle_engine_update(self) -> None:
+        """Motorstatusen har hämtats: startade motorn medan förvärmningen går slås reglaget av."""
+        current, reported_at = self._read_engine_status()
+        if current is None:
+            return  # ingen avläsning den här gången – behåll det senast kända läget
+        previous, self._engine_status = self._engine_status, current
+        if self._attr_is_on and engine_started(previous, current, reported_at, self.started_at):
+            _LOGGER.info(
+                "%s: motorn startade – reglaget slås av och livenotisen tas bort",
+                self.entity_description.feature_name,
+            )
+            self._stop_locally()
+            self.hass.async_create_task(self._clear_notification())
 
     @override
     async def async_will_remove_from_hass(self) -> None:
@@ -333,6 +371,16 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
         if self._clear_unsub:
             self._clear_unsub()
             self._clear_unsub = None
+
+    @callback
+    def _stop_locally(self) -> None:
+        """Slå av reglaget utan att skicka något till bilen."""
+        self._cancel_timer()
+        self._cancel_clear()
+        self._attr_is_on = False
+        self._end_time = None
+        self.async_write_ha_state()
+        self._dispatch()
 
     @callback
     def _expire(self, _now: datetime) -> None:
