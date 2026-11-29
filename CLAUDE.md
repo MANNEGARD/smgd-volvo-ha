@@ -18,12 +18,15 @@ Stack: Python (Home Assistant custom component), installeras via HACS.
 **Byggt:** auth, API-lager, datahämtning (flera bilar, anropsintervall anpassade till dygnskvoten),
 `manifest.json`, `__init__.py`, `config_flow.py`, reglagen som switchar med optimistisk timer, livenotiser med
 nedräkning, tjänster för Siri Shortcuts, genvägsadresser (webhook) för Apple Watch, översättningar (sv/en).
-Version 0.1.7.
+Version 0.1.8.
 
 **Kontrollerat:** integrationen laddar i Home Assistant (0.1.0 hos ägaren). Sedan 0.1.5 finns tester i `tests/`:
 - Fristående (körs av utgåveflödet, `pytest`): notisdatat (`live_payload.py`), valet av bil (`selection.py`) och
   genvägsadressernas tolkning och svar (`shortcut_actions.py`). Modulerna importerar inget från Home Assistant just för
-  att kunna provas så. Webhooken själv (`shortcuts.py`) och alternativsteget är inte provade i en HA-instans.
+  att kunna provas så. Webhookens hanterare (`shortcuts.py`) är provad mot HA:s `MockRequest` (så kommer anrop via
+  Nabu Casa): start, växla, egen tid, avvisat kommando, okänd åtgärd. 0.1.7 läste `request.can_read_body`, som
+  `MockRequest` saknar – hanteraren kraschade, HA svarade tomt "OK" och ingenting startade. Läs alltid kroppen med
+  `await request.text()`. Alternativsteget är inte provat i en HA-instans.
 - I en riktig Home Assistant-instans med en låtsasbil (`tests/test_switch_ha.py`, körs lokalt med
   `pip install pytest-homeassistant-custom-component volvocarsapi`): start, misslyckad start, inga pushar under
   nedräkningen, rubrik med flera bilar, stopp,

@@ -51,3 +51,13 @@ def test_urls():
     # Varje adress som visas kan tolkas tillbaka till samma åtgärd.
     for action in sa.ACTIONS:
         assert sa.parse_request({"action": action}).switch_key == sa.ACTIONS[action][0]
+
+
+def test_body_from_shortcuts():
+    # Genvägar skickar tom kropp eller {} när "Text i begäran" är JSON utan fält.
+    assert sa.parse_body("") is None and sa.parse_body(None) is None and sa.parse_body("  ") is None
+    assert sa.parse_body("{}") == {}
+    assert sa.parse_body('{"minutes": 20}') == {"minutes": 20}
+    assert sa.parse_body("inte json") is None and sa.parse_body("[1, 2]") is None
+    r = sa.parse_request({"action": "start_climatization"}, sa.parse_body("{}"))
+    assert (r.switch_key, r.op, r.minutes) == ("climatization", "start", None)
