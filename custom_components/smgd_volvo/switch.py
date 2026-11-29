@@ -21,7 +21,7 @@ from homeassistant.components.switch import SwitchEntity, SwitchEntityDescriptio
 from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.event import async_call_later, async_track_time_interval
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.util import dt as dt_util
@@ -34,6 +34,7 @@ from .const import (
     DEFAULT_ENGINE_MINUTES,
     DOMAIN,
     EVENT_NOTIFICATION_ACTION,
+    MANUFACTURER,
     MAX_CLIMATIZATION_MINUTES,
     MAX_ENGINE_MINUTES,
     MIN_CLIMATIZATION_MINUTES,
@@ -49,7 +50,7 @@ from .entity import VolvoBaseEntity, VolvoEntityDescription
 from .notifications import (
     async_clear_live_activity,
     async_finish_live_activity,
-    async_start_live_activity,
+    async_push_live_activity,
     live_tag,
     stop_action,
 )
@@ -127,7 +128,6 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
     """Optimistisk toggle med timer, Live Activity-nedräkning och Stoppa-knapp."""
 
     entity_description: VolvoSwitchDescription
-    _attr_assumed_state = True
 
     def __init__(
         self,
@@ -140,7 +140,9 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
         self._entry = entry
         self._attr_is_on = False
         self._end_time: datetime | None = None
+        self._total_seconds: int = 0
         self._timer_unsub: Callable[[], None] | None = None
+        self._update_unsub: Callable[[], None] | None = None
         self._action_unsub: Callable[[], None] | None = None
 
     # --- alternativ (per bil) --------------------------------------------------------------
@@ -195,7 +197,9 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
             if end_dt and end_dt > dt_util.utcnow():
                 self._attr_is_on = True
                 self._end_time = end_dt
+                self._total_seconds = self._minutes() * 60
                 self._schedule_expiry()
+                self._schedule_updates()
 
         self._action_unsub = self.hass.bus.async_listen(
             EVENT_NOTIFICATION_ACTION, self._handle_notification_action
@@ -204,6 +208,7 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
     @override
     async def async_will_remove_from_hass(self) -> None:
         self._cancel_timer()
+        self._cancel_updates()
         if self._action_unsub:
             self._action_unsub()
             self._action_unsub = None
@@ -244,11 +249,13 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
             )
 
         self._attr_is_on = True
+        self._total_seconds = minutes * 60
         self._end_time = dt_util.utcnow() + timedelta(minutes=minutes)
         self._schedule_expiry()
+        self._schedule_updates()
         self.async_write_ha_state()
         self._dispatch()
-        await self._start_notification(minutes)
+        await self._start_notification()
 
     @override
     async def async_turn_off(self, **kwargs: Any) -> None:
@@ -262,6 +269,7 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
                 )
 
         self._cancel_timer()
+        self._cancel_updates()
         self._attr_is_on = False
         self._end_time = None
         self.async_write_ha_state()
@@ -285,8 +293,44 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
             self._timer_unsub = None
 
     @callback
+    def _schedule_updates(self) -> None:
+        """Pusha glesa uppdateringar så progressbaren dräneras (chronometern tickar själv)."""
+        self._cancel_updates()
+        interval = max(60, self._total_seconds // 15)
+        self._update_unsub = async_track_time_interval(
+            self.hass, self._async_push_update, timedelta(seconds=interval)
+        )
+
+    @callback
+    def _cancel_updates(self) -> None:
+        if self._update_unsub:
+            self._update_unsub()
+            self._update_unsub = None
+
+    async def _async_push_update(self, _now: datetime) -> None:
+        targets = self._live_targets()
+        if not targets or not self._attr_is_on or not self._end_time:
+            return
+        remaining = int((self._end_time - dt_util.utcnow()).total_seconds())
+        if remaining <= 0:
+            return
+        await async_push_live_activity(
+            self.hass,
+            targets,
+            tag=live_tag(self.vin, self.entity_description.key),
+            action_id=stop_action(self.vin, self.entity_description.key),
+            title=self._notif_title(),
+            message=self._running_message(),
+            accent=COLOR_RUNNING,
+            icon=self.entity_description.icon or "mdi:car",
+            remaining_seconds=remaining,
+            total_seconds=self._total_seconds or remaining,
+        )
+
+    @callback
     def _expire(self, _now: datetime) -> None:
         self._timer_unsub = None
+        self._cancel_updates()
         self._attr_is_on = False
         self._end_time = None
         self.async_write_ha_state()
@@ -302,25 +346,31 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
     # --- notiser ---------------------------------------------------------------------------
 
     def _notif_title(self) -> str:
-        model = self.runtime.context.vehicle.description.model
-        return f"{model} – {self.entity_description.feature_name}"
+        return f"{MANUFACTURER} {self.runtime.context.vehicle.description.model}"
 
-    async def _start_notification(self, minutes: int) -> None:
+    def _running_message(self) -> str:
+        when = (
+            dt_util.as_local(self._end_time).strftime("%H:%M")
+            if self._end_time
+            else ""
+        )
+        return f"{self.entity_description.feature_name} · klar {when}"
+
+    async def _start_notification(self) -> None:
         targets = self._live_targets()
         if not targets or not self._end_time:
             return
-        end_local = dt_util.as_local(self._end_time)
-        await async_start_live_activity(
+        await async_push_live_activity(
             self.hass,
             targets,
             tag=live_tag(self.vin, self.entity_description.key),
             action_id=stop_action(self.vin, self.entity_description.key),
             title=self._notif_title(),
-            message=f"Klar {end_local.strftime('%H:%M')}",
-            remaining_seconds=minutes * 60,
-            total_seconds=minutes * 60,
-            color=COLOR_RUNNING,
+            message=self._running_message(),
+            accent=COLOR_RUNNING,
             icon=self.entity_description.icon or "mdi:car",
+            remaining_seconds=self._total_seconds,
+            total_seconds=self._total_seconds,
         )
 
     async def _finish_notification(self) -> None:
@@ -332,8 +382,8 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
             targets,
             tag=live_tag(self.vin, self.entity_description.key),
             title=self._notif_title(),
-            message="Klar",
-            color=COLOR_DONE,
+            message=f"{self.entity_description.feature_name} klar",
+            accent=COLOR_DONE,
             icon=self.entity_description.icon or "mdi:car",
         )
 

@@ -1,0 +1,34 @@
+{
+  "entity": {
+    "switch": {
+      "climatization": {
+        "default": "mdi:air-conditioner"
+      },
+      "engine": {
+        "default": "mdi:engine"
+      }
+    },
+    "sensor": {
+      "climatization_end_time": {
+        "default": "mdi:timer-sand"
+      },
+      "engine_end_time": {
+        "default": "mdi:timer-sand"
+      }
+    }
+  },
+  "services": {
+    "start_climatization": {
+      "service": "mdi:air-conditioner"
+    },
+    "stop_climatization": {
+      "service": "mdi:stop"
+    },
+    "start_engine": {
+      "service": "mdi:engine"
+    },
+    "stop_engine": {
+      "service": "mdi:stop"
+    }
+  }
+}
