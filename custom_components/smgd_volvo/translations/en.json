@@ -224,7 +224,7 @@
     },
     "lock": {
       "lock": {
-        "name": "[%key:component::lock::title%]"
+        "name": "Lock"
       }
     },
     "sensor": {
@@ -269,9 +269,9 @@
       "charger_connection_status": {
         "name": "Charging connection status",
         "state": {
-          "connected": "[%key:common::state::connected%]",
-          "disconnected": "[%key:common::state::disconnected%]",
-          "fault": "[%key:common::state::fault%]"
+          "connected": "Connected",
+          "disconnected": "Disconnected",
+          "fault": "Fault"
         }
       },
       "charging_current_limit": {
@@ -283,7 +283,7 @@
       "charging_power_status": {
         "name": "Charging power status",
         "state": {
-          "fault": "[%key:common::state::fault%]",
+          "fault": "Fault",
           "initialization": "Initialization",
           "no_power_available": "No power",
           "power_available_but_not_activated": "Power available",
@@ -293,11 +293,11 @@
       "charging_status": {
         "name": "Charging status",
         "state": {
-          "charging": "[%key:common::state::charging%]",
-          "discharging": "[%key:common::state::discharging%]",
+          "charging": "Charging",
+          "discharging": "Discharging",
           "done": "Done",
-          "error": "[%key:common::state::error%]",
-          "idle": "[%key:common::state::idle%]",
+          "error": "Error",
+          "idle": "Idle",
           "scheduled": "Scheduled"
         }
       },
