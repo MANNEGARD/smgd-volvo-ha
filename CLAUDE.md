@@ -17,9 +17,19 @@ Stack: Python (Home Assistant custom component), installeras via HACS.
 
 **Byggt:** auth, API-lager, datahämtning (flera bilar, anropsintervall anpassade till dygnskvoten),
 `manifest.json`, `__init__.py`, `config_flow.py`, reglagen som switchar med optimistisk timer, livenotiser med
-nedräkning, tjänster för Siri Shortcuts, översättningar (sv/en). Version 0.1.4.
+nedräkning, tjänster för Siri Shortcuts, översättningar (sv/en). Version 0.1.5.
 
-**Kontrollerat:** integrationen laddar i Home Assistant (0.1.0). Det finns inga automatiska tester i repot.
+**Kontrollerat:** integrationen laddar i Home Assistant (0.1.0 hos ägaren). Sedan 0.1.5 finns tester i `tests/`:
+- Fristående (körs av utgåveflödet, `pytest`): notisdatat (`live_payload.py`) och valet av bil (`selection.py`). De två
+  modulerna importerar inget från Home Assistant just för att kunna provas så.
+- I en riktig Home Assistant-instans med en låtsasbil (`tests/test_switch_ha.py`, körs lokalt med
+  `pip install pytest-homeassistant-custom-component volvocarsapi`): start, misslyckad start, tysta uppdateringar, stopp,
+  misslyckat stopp, Stoppa-knappen, tiden ute, städning efteråt, återställning efter omstart.
+- **Inte provat:** hur Live Activityn faktiskt ser ut på en iPhone, och kommandona mot en riktig bil.
+
+**Live Activity-fälten** följer companion-appens dokumentation
+(https://companion.home-assistant.io/docs/notifications/live-activities). Testet `test_only_documented_fields_are_sent`
+har listan över dokumenterade fält – lägg inte till fält som inte står där.
 
 **Utgåvor:** HACS läser versionen ur GitHubs utgåvor. Höj `version` i `manifest.json` på `main`, så skapar flödet
 `.github/workflows/release.yml` utgåvan `v<version>` mot just den commiten. Flödet kontrollerar först Python-syntax,
@@ -30,7 +40,6 @@ första riktiga utgåvan i det här repot.
 
 **Att göra:**
 - README sa `volvocarsapi==0.6.0`, manifestet `>=0.5.0`. README följer nu manifestet; lås en version när den är provad.
-- Tester.
 
 **Krav att hålla:**
 - Entitetsnamnen ska matcha den inbyggda Volvo-integrationen.

@@ -10,5 +10,5 @@
   "issue_tracker": "https://github.com/MANNEGARD/smgd-volvo-ha/issues",
   "loggers": ["volvocarsapi"],
   "requirements": ["volvocarsapi>=0.5.0"],
-  "version": "0.1.4"
+  "version": "0.1.5"
 }

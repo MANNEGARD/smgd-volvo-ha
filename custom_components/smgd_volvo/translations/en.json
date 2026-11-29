@@ -392,6 +392,9 @@
     },
     "no_switch": {
       "message": "No matching SMGD Volvo vehicle found for the command."
+    },
+    "vin_required": {
+      "message": "There are several cars. Specify which one with the vin field. Cars: {vins}"
     }
   },
   "services": {
@@ -401,7 +404,7 @@
       "fields": {
         "vin": {
           "name": "Vehicle (VIN)",
-          "description": "Optional. VIN of a specific vehicle. Omit for all vehicles."
+          "description": "Optional with one car. With several cars the VIN is required."
         },
         "minutes": {
           "name": "Minutes",
@@ -415,7 +418,7 @@
       "fields": {
         "vin": {
           "name": "Vehicle (VIN)",
-          "description": "Optional. VIN of a specific vehicle. Omit for all vehicles."
+          "description": "Optional with one car. With several cars the VIN is required."
         }
       }
     },
@@ -425,7 +428,7 @@
       "fields": {
         "vin": {
           "name": "Vehicle (VIN)",
-          "description": "Optional. VIN of a specific vehicle. Omit for all vehicles."
+          "description": "Optional with one car. With several cars the VIN is required."
         },
         "minutes": {
           "name": "Minutes",
@@ -439,7 +442,7 @@
       "fields": {
         "vin": {
           "name": "Vehicle (VIN)",
-          "description": "Optional. VIN of a specific vehicle. Omit for all vehicles."
+          "description": "Optional with one car. With several cars the VIN is required."
         }
       }
     }

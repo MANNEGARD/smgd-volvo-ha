@@ -28,12 +28,14 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     COLOR_DONE,
+    COLOR_ENGINE,
     COLOR_RUNNING,
     COMMAND_OK_STATUSES,
     DEFAULT_CLIMATIZATION_MINUTES,
     DEFAULT_ENGINE_MINUTES,
     DOMAIN,
     EVENT_NOTIFICATION_ACTION,
+    FINISHED_CLEAR_SECONDS,
     MANUFACTURER,
     MAX_CLIMATIZATION_MINUTES,
     MAX_ENGINE_MINUTES,
@@ -72,6 +74,7 @@ class VolvoSwitchDescription(VolvoEntityDescription, SwitchEntityDescription):
     min_minutes: int
     max_minutes: int
     feature_name: str
+    accent: str = COLOR_RUNNING
     send_runtime_minutes: bool = False
 
 
@@ -103,6 +106,7 @@ _DESCRIPTIONS: tuple[VolvoSwitchDescription, ...] = (
         min_minutes=MIN_ENGINE_MINUTES,
         max_minutes=MAX_ENGINE_MINUTES,
         feature_name="Motorvärmare",
+        accent=COLOR_ENGINE,
         send_runtime_minutes=True,
     ),
 )
@@ -144,6 +148,7 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
         self._timer_unsub: Callable[[], None] | None = None
         self._update_unsub: Callable[[], None] | None = None
         self._action_unsub: Callable[[], None] | None = None
+        self._clear_unsub: Callable[[], None] | None = None
 
     # --- alternativ (per bil) --------------------------------------------------------------
 
@@ -181,6 +186,7 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
         return {
             "status_source": "optimistiskt – Volvos API bekräftar inte om funktionen går",
             "end_time": self._end_time.isoformat() if self._end_time else None,
+            "total_seconds": self._total_seconds if self._attr_is_on else None,
             "minutes": self._minutes(),
         }
 
@@ -197,7 +203,14 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
             if end_dt and end_dt > dt_util.utcnow():
                 self._attr_is_on = True
                 self._end_time = end_dt
-                self._total_seconds = self._minutes() * 60
+                # Den tid nedräkningen startades med (kan skilja från inställningen när den
+                # startades från en tjänst/Siri med egna minuter). Äldre tillstånd saknar värdet.
+                try:
+                    stored_total = int(last.attributes.get("total_seconds") or 0)
+                except (TypeError, ValueError):
+                    stored_total = 0
+                remaining = int((end_dt - dt_util.utcnow()).total_seconds())
+                self._total_seconds = max(stored_total or self._minutes() * 60, remaining)
                 self._schedule_expiry()
                 self._schedule_updates()
 
@@ -209,6 +222,7 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
     async def async_will_remove_from_hass(self) -> None:
         self._cancel_timer()
         self._cancel_updates()
+        self._cancel_clear()
         if self._action_unsub:
             self._action_unsub()
             self._action_unsub = None
@@ -216,7 +230,18 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
     @callback
     def _handle_notification_action(self, event: Event) -> None:
         if event.data.get("action") == stop_action(self.vin, self.entity_description.key):
-            self.hass.async_create_task(self.async_turn_off())
+            self.hass.async_create_task(self._async_stop_from_notification())
+
+    async def _async_stop_from_notification(self) -> None:
+        """Stoppa-knappen i notisen: ett stopp som bilen inte tog emot loggas som varning."""
+        try:
+            await self.async_turn_off()
+        except HomeAssistantError as err:
+            _LOGGER.warning(
+                "%s: stoppet från notisen togs inte emot av bilen: %s",
+                self.entity_description.feature_name,
+                err,
+            )
 
     # --- kommandon -------------------------------------------------------------------------
 
@@ -248,6 +273,7 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
                 message=result.message if result else "",
             )
 
+        self._cancel_clear()
         self._attr_is_on = True
         self._total_seconds = minutes * 60
         self._end_time = dt_util.utcnow() + timedelta(minutes=minutes)
@@ -260,21 +286,36 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
     @override
     async def async_turn_off(self, **kwargs: Any) -> None:
         desc = self.entity_description
+        # Reglaget och nedräkningen slås alltid av lokalt: Volvos API kan inte bekräfta läget, och en
+        # nedräkning som ligger kvar efter ett stopp vore fel. Men ett stopp som bilen inte tog emot
+        # räknas inte som lyckat – felet visas efteråt i stället för att bara loggas.
+        error: HomeAssistantError | None = None
         if desc.required_stop_key in self.runtime.context.supported_commands:
             try:
-                await self.runtime.context.api.async_execute_command(desc.stop_command)
-            except VolvoApiException as ex:
-                _LOGGER.debug(
-                    "Stopp-kommando %s misslyckades: %s", desc.stop_command, ex.message
+                result = await self.runtime.context.api.async_execute_command(
+                    desc.stop_command
                 )
+            except VolvoApiException as ex:
+                error = self._command_error(desc.stop_command, message=ex.message)
+            else:
+                status = result.invoke_status if result else ""
+                if status not in COMMAND_OK_STATUSES:
+                    error = self._command_error(
+                        desc.stop_command,
+                        status=status,
+                        message=result.message if result else "",
+                    )
 
         self._cancel_timer()
         self._cancel_updates()
+        self._cancel_clear()
         self._attr_is_on = False
         self._end_time = None
         self.async_write_ha_state()
         self._dispatch()
         await self._clear_notification()
+        if error is not None:
+            raise error
 
     # --- timer -----------------------------------------------------------------------------
 
@@ -307,6 +348,12 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
             self._update_unsub()
             self._update_unsub = None
 
+    @callback
+    def _cancel_clear(self) -> None:
+        if self._clear_unsub:
+            self._clear_unsub()
+            self._clear_unsub = None
+
     async def _async_push_update(self, _now: datetime) -> None:
         targets = self._live_targets()
         if not targets or not self._attr_is_on or not self._end_time:
@@ -321,10 +368,13 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
             action_id=stop_action(self.vin, self.entity_description.key),
             title=self._notif_title(),
             message=self._running_message(),
-            accent=COLOR_RUNNING,
+            accent=self.entity_description.accent,
             icon=self.entity_description.icon or "mdi:car",
+            end_timestamp=int(self._end_time.timestamp()),
             remaining_seconds=remaining,
             total_seconds=self._total_seconds or remaining,
+            short_text=self._end_clock(),
+            update=True,
         )
 
     @callback
@@ -348,13 +398,14 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
     def _notif_title(self) -> str:
         return f"{MANUFACTURER} {self.runtime.context.vehicle.description.model}"
 
-    def _running_message(self) -> str:
-        when = (
-            dt_util.as_local(self._end_time).strftime("%H:%M")
-            if self._end_time
-            else ""
+    def _end_clock(self) -> str:
+        """Sluttiden som klockslag (lokal tid) – den korta texten i Dynamic Island."""
+        return (
+            dt_util.as_local(self._end_time).strftime("%H:%M") if self._end_time else ""
         )
-        return f"{self.entity_description.feature_name} · klar {when}"
+
+    def _running_message(self) -> str:
+        return f"{self.entity_description.feature_name} · klar {self._end_clock()}"
 
     async def _start_notification(self) -> None:
         targets = self._live_targets()
@@ -367,10 +418,12 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
             action_id=stop_action(self.vin, self.entity_description.key),
             title=self._notif_title(),
             message=self._running_message(),
-            accent=COLOR_RUNNING,
+            accent=self.entity_description.accent,
             icon=self.entity_description.icon or "mdi:car",
+            end_timestamp=int(self._end_time.timestamp()),
             remaining_seconds=self._total_seconds,
             total_seconds=self._total_seconds,
+            short_text=self._end_clock(),
         )
 
     async def _finish_notification(self) -> None:
@@ -385,7 +438,19 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
             message=f"{self.entity_description.feature_name} klar",
             accent=COLOR_DONE,
             icon=self.entity_description.icon or "mdi:car",
+            short_text="Klar",
         )
+        # Låt "klar" stå kvar en stund och städa sedan låsskärmen. Utan detta ligger aktiviteten
+        # kvar tills iOS själv tar bort den (upp till åtta timmar).
+        self._cancel_clear()
+        self._clear_unsub = async_call_later(
+            self.hass, FINISHED_CLEAR_SECONDS, self._async_clear_finished
+        )
+
+    async def _async_clear_finished(self, _now: datetime) -> None:
+        self._clear_unsub = None
+        if not self._attr_is_on:
+            await self._clear_notification()
 
     async def _clear_notification(self) -> None:
         targets = self._live_targets()

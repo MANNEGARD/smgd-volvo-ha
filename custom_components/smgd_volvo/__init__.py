@@ -51,6 +51,7 @@ from .coordinator import (
     VolvoContext,
     build_vehicle_runtime,
 )
+from .selection import SelectionError, pick
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -77,21 +78,22 @@ async def _async_run_switch(
     hass: HomeAssistant, switch_key: str, call: ServiceCall, start: bool
 ) -> None:
     """Kör start/stopp på rätt bils switch (climatization eller engine)."""
-    vin = call.data.get(ATTR_VIN)
     minutes = call.data.get(ATTR_MINUTES)
 
-    switches = [
-        switch
+    available = {
+        stored_vin: switch
         for entry in _loaded_entries(hass)
         for stored_vin, runtime in entry.runtime_data.vehicles.items()
-        if (not vin or stored_vin == vin)
-        and (switch := runtime.switches.get(switch_key)) is not None
-    ]
-
-    if not switches:
+        if (switch := runtime.switches.get(switch_key)) is not None
+    }
+    try:
+        switches = pick(available, call.data.get(ATTR_VIN))
+    except SelectionError as err:
         raise ServiceValidationError(
-            translation_domain=DOMAIN, translation_key="no_switch"
-        )
+            translation_domain=DOMAIN,
+            translation_key=err.key,
+            translation_placeholders={"vins": ", ".join(err.vins)},
+        ) from err
 
     for switch in switches:
         if start:
