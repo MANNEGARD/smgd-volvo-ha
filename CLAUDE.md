@@ -21,10 +21,12 @@ nedräkning, tjänster för Siri Shortcuts, översättningar (sv/en). Version 0.
 
 **Kontrollerat:** integrationen laddar i Home Assistant (0.1.0). Det finns inga automatiska tester i repot.
 
-**Utgåvor:** HACS läser versionen ur GitHubs utgåvor (tagg `v<version>` mot `main`), så varje ny version behöver både
-ett höjt nummer i `manifest.json` och en utgåva. Taggen `v0.1.3` här pekar på en äldre kod (den skapades innan 0.1.2 och
-0.1.3 från `ha-smgd-volvo` hade slagits ihop hit); 0.1.4 har samma kod som 0.1.3 därifrån och är den första riktiga
-utgåvan i det här repot. Flytta aldrig en publicerad tagg – höj numret i stället.
+**Utgåvor:** HACS läser versionen ur GitHubs utgåvor. Höj `version` i `manifest.json` på `main`, så skapar flödet
+`.github/workflows/release.yml` utgåvan `v<version>` mot just den commiten. Flödet kontrollerar först Python-syntax,
+JSON och att översättningarna inte innehåller `[%key:…%]` (översätts bara i Home Assistants egna integrationer) och att
+sv/en har samma nycklar. En utgåva eller tagg som finns skrivs aldrig över – höj numret i stället. Taggen `v0.1.3` här
+pekar på äldre kod (skapad för hand innan 0.1.2 och 0.1.3 från `ha-smgd-volvo` hade slagits ihop hit); 0.1.4 är den
+första riktiga utgåvan i det här repot.
 
 **Att göra:**
 - README sa `volvocarsapi==0.6.0`, manifestet `>=0.5.0`. README följer nu manifestet; lås en version när den är provad.
