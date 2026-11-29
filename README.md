@@ -25,16 +25,46 @@ ditt Volvo ID och väljer vilka bilar som ska läggas till.
 ## Manuell installation
 Kopiera `custom_components/smgd_volvo/` till Home Assistants `config/custom_components/` och starta om.
 
-## Siri Shortcuts ("Hej Siri, starta värmaren")
-Integrationen exponerar tjänster: `smgd_volvo.start_climatization`, `stop_climatization`,
-`start_engine`, `stop_engine` (valfria fält: `vin`, `minutes`).
+## Siri: "Hej Siri, starta värmaren"
 
-1. I HA-companion-appen på iPhone: **Inställningar → Siri Shortcuts** (eller appen Genvägar →
-   "Utför åtgärd i Home Assistant").
-2. Välj **SMGD Volvo: Starta förvärmning** (`smgd_volvo.start_climatization`), fyll ev. i `minutes`/`vin`.
-3. Spela in frasen, t.ex. "starta värmaren".
+Genvägen görs i appen **Genvägar** på iPhone, med åtgärder från Home Assistant-appen. Åtgärdernas namn kan vara
+översatta i din app.
 
-Alternativt: exponera `switch.climatization` via **HomeKit Bridge** → "Hej Siri, slå på Förvärmning".
+**Enklast (iOS 18 eller senare): reglaget**
+1. Genvägar → **+** → **Lägg till åtgärd** → sök på Home Assistant → **Control switch**.
+2. Välj reglaget **Förvärmning** för bilen och läget **På**.
+3. Döp genvägen till det du vill säga, t.ex. *Starta värmaren*. Säg sedan "Hej Siri, starta värmaren".
+
+Reglaget använder tiden som är inställd för bilen (Inställningar → Enheter & tjänster → SMGD Volvo → Konfigurera).
+
+**Med egen tid (iOS 17 eller senare): åtgärden**
+1. Genvägar → **+** → **Lägg till åtgärd** → **Perform action**.
+2. Välj servern och åtgärden `smgd_volvo.start_climatization`.
+3. Under **Action data** skriver du JSON, t.ex. `{"minutes": 20}`.
+
+Åtgärderna är `smgd_volvo.start_climatization`, `stop_climatization`, `start_engine` och `stop_engine`. Fälten `minutes`
+och `vin` är valfria **om du har en bil**. Har du flera bilar måste `vin` anges, t.ex.
+`{"vin": "YV1…", "minutes": 20}` – annars startas ingenting, och felmeddelandet räknar upp bilarna. (Till och med
+0.1.4 startade ett anrop utan `vin` alla bilar.)
+
+Misslyckas starten säger genvägen ifrån, och varken reglaget eller nedräkningen startar.
+
+## Live Activity på låsskärmen och i Dynamic Island
+
+När förvärmningen eller motorn startar visas en nedräkning på de telefoner som är valda för bilen (Konfigurera →
+notismål):
+
+- **Låsskärmen:** bilens namn, "Förvärmning · klar 07:30", en nedräkning som tickar på telefonen och en stapel som töms.
+  Förvärmning är blå, motorvärmare bärnstensfärgad.
+- **Dynamic Island:** ikonen och sluttiden (t.ex. `07:30`).
+- **Uppdateringar** skickas tyst ungefär 15 gånger under tiden, så att stapeln rör sig utan att telefonen aviserar igen.
+  Nedräkningen går mot en fast sluttid och visar därför rätt även om en uppdatering kommer fram sent.
+- **När tiden är ute** visas "Förvärmning klar" i grönt i tio minuter. Sedan tas aktiviteten bort från låsskärmen.
+- **Stoppar du i förväg** (reglaget eller knappen Stoppa i notisen) tas aktiviteten bort direkt. Tog bilen inte emot
+  stoppet visas ett fel; reglaget slås ändå av, eftersom Volvos API inte kan bekräfta läget.
+
+Utseendet (typsnitt, placering) bestäms av Home Assistant-appen. Integrationen styr text, färger, ikon, nedräkning och
+stapel.
 
 ## Känd begränsning
 Volvos officiella API saknar klimatstatus, så "går förvärmningen just nu?" kan inte bekräftas.

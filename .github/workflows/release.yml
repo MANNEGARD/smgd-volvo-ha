@@ -12,7 +12,8 @@ on:
   push:
     branches: [main]
     paths:
-      - "custom_components/smgd_volvo/manifest.json"
+      - "custom_components/**"
+      - "tests/**"
       - ".github/workflows/release.yml"
   workflow_dispatch:
 
@@ -80,6 +81,11 @@ jobs:
               print(f"::error::{f}")
           sys.exit(1 if fel else 0)
           PY
+
+      - name: Tester (notisdata och val av bil – utan Home Assistant)
+        run: |
+          python3 -m pip install --quiet pytest
+          python3 -m pytest -q -p no:cacheprovider tests
 
       - name: Skapa utgåvan om den inte finns
         env:

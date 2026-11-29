@@ -392,6 +392,9 @@
     },
     "no_switch": {
       "message": "Hittade ingen matchande SMGD Volvo-bil för kommandot."
+    },
+    "vin_required": {
+      "message": "Det finns flera bilar. Ange vilken med fältet vin. Bilar: {vins}"
     }
   },
   "services": {
@@ -401,7 +404,7 @@
       "fields": {
         "vin": {
           "name": "Bil (VIN)",
-          "description": "Valfritt. VIN för en specifik bil. Utelämna för alla bilar."
+          "description": "Valfritt om du har en bil. Med flera bilar måste VIN anges."
         },
         "minutes": {
           "name": "Minuter",
@@ -415,7 +418,7 @@
       "fields": {
         "vin": {
           "name": "Bil (VIN)",
-          "description": "Valfritt. VIN för en specifik bil. Utelämna för alla bilar."
+          "description": "Valfritt om du har en bil. Med flera bilar måste VIN anges."
         }
       }
     },
@@ -425,7 +428,7 @@
       "fields": {
         "vin": {
           "name": "Bil (VIN)",
-          "description": "Valfritt. VIN för en specifik bil. Utelämna för alla bilar."
+          "description": "Valfritt om du har en bil. Med flera bilar måste VIN anges."
         },
         "minutes": {
           "name": "Minuter",
@@ -439,7 +442,7 @@
       "fields": {
         "vin": {
           "name": "Bil (VIN)",
-          "description": "Valfritt. VIN för en specifik bil. Utelämna för alla bilar."
+          "description": "Valfritt om du har en bil. Med flera bilar måste VIN anges."
         }
       }
     }
