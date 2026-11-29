@@ -1,14 +1,12 @@
 """Live Activities / Live Updates för förvärmning och motorstart.
 
-Använder Home Assistant companion-appens Live Activities (iOS) / Live Updates (Android):
-en notis med ``live_update: true`` + en stabil ``tag`` blir en Live Activity. Med
-``chronometer: true`` + ``when``/``when_relative`` räknar *telefonen* ner på enheten – vi behöver
-alltså inte pusha varje minut (iOS strypar annars). Själva sluttiden skrivs ut i meddelandet, så
-användaren ser både nedräkning (chronometer) och klockslag.
+Använder HA companion-appens Live Activities (iOS) / Live Updates (Android). Layouten ägs av
+companion-appen; vi styr fälten den renderar: titel, meddelande, färgtema (bakgrund/text/progress),
+en nedräknings-chronometer (tickar på enheten) och en progressbar som dräneras. Progressbaren
+uppdateras med glesa tysta pushar (``alert_once``) så procenten faktiskt rör sig – chronometern
+sköter sekunderna lokalt utan pushar.
 
-Kräver companion-app 2026.9.0+ / HA Core 2026.7.0+ / iOS 17.2+. Saknas det, visas en vanlig notis
-i stället (ingen krasch). "Stoppa"-knappen är en actionable notification; om Live Activity-ytan inte
-visar knappen kan reglaget alltid stängas av från Home Assistant.
+Kräver companion-app 2026.9.0+ / HA Core 2026.7.0+ / iOS 17.2+. Saknas det visas en vanlig notis.
 """
 
 from __future__ import annotations
@@ -22,6 +20,10 @@ from .const import ACTION_PREFIX, LIVE_TAG_PREFIX, NOTIFY_SERVICE_DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
+# Lock Screen-tema (mörkt, Volvo-aktigt).
+BG_COLOR = "#15171C"
+TEXT_COLOR = "#F4F5F7"
+
 
 def stop_action(vin: str, key: str) -> str:
     """Actionable-notification-id för Stoppa-knappen."""
@@ -33,36 +35,74 @@ def live_tag(vin: str, key: str) -> str:
     return f"{LIVE_TAG_PREFIX}_{vin}_{key}".lower()
 
 
-async def async_start_live_activity(
+def _payload(
+    *,
+    tag: str,
+    title: str,
+    message: str,
+    accent: str,
+    icon: str,
+    remaining_seconds: int,
+    total_seconds: int,
+    action_id: str | None = None,
+    finished: bool = False,
+) -> dict:
+    data: dict = {
+        "tag": tag,
+        "live_update": True,
+        "notification_icon": icon,
+        "notification_icon_color": accent,
+        "color": accent,
+        "background_color": BG_COLOR,
+        "text_color": TEXT_COLOR,
+        "progress_bar_color": accent,
+        "relevance_score": 0.9,
+        "alert_once": True,
+    }
+    if finished:
+        data["progress"] = 1
+        data["progress_max"] = 1
+    else:
+        remaining = max(0, int(remaining_seconds))
+        data["chronometer"] = True
+        data["when"] = remaining
+        data["when_relative"] = True
+        data["progress"] = remaining
+        data["progress_max"] = max(1, int(total_seconds))
+        data["progress_bar_direction"] = "decreasing"
+    if action_id:
+        data["actions"] = [{"action": action_id, "title": "Stoppa", "destructive": True}]
+    return {"title": title, "message": message, "data": data}
+
+
+async def async_push_live_activity(
     hass: HomeAssistant,
     targets: list[str],
     *,
     tag: str,
-    action_id: str,
     title: str,
     message: str,
+    accent: str,
+    icon: str,
     remaining_seconds: int,
     total_seconds: int,
-    color: str,
-    icon: str,
+    action_id: str | None = None,
 ) -> None:
-    """Starta/uppdatera en Live Activity med nedräkning på enheten."""
-    total = max(1, int(total_seconds))
-    remaining = max(0, int(remaining_seconds))
-    data = {
-        "tag": tag,
-        "live_update": True,
-        "chronometer": True,
-        "when": remaining,
-        "when_relative": True,
-        "progress": total - remaining,
-        "progress_max": total,
-        "notification_icon": icon,
-        "notification_icon_color": color,
-        "color": color,
-        "actions": [{"action": action_id, "title": "Stoppa", "destructive": True}],
-    }
-    await _async_notify(hass, targets, title, message, data)
+    """Starta eller uppdatera en Live Activity med nedräkning och dränerande progressbar."""
+    await _async_send(
+        hass,
+        targets,
+        _payload(
+            tag=tag,
+            title=title,
+            message=message,
+            accent=accent,
+            icon=icon,
+            remaining_seconds=remaining_seconds,
+            total_seconds=total_seconds,
+            action_id=action_id,
+        ),
+    )
 
 
 async def async_finish_live_activity(
@@ -72,21 +112,24 @@ async def async_finish_live_activity(
     tag: str,
     title: str,
     message: str,
-    color: str,
+    accent: str,
     icon: str,
 ) -> None:
-    """Sista uppdateringen när tiden gått ut (full progress, ingen nedräkning kvar)."""
-    data = {
-        "tag": tag,
-        "live_update": True,
-        "chronometer": False,
-        "progress": 1,
-        "progress_max": 1,
-        "notification_icon": icon,
-        "notification_icon_color": color,
-        "color": color,
-    }
-    await _async_notify(hass, targets, title, message, data)
+    """Sista uppdateringen när tiden gått ut (full/klar, ingen nedräkning kvar)."""
+    await _async_send(
+        hass,
+        targets,
+        _payload(
+            tag=tag,
+            title=title,
+            message=message,
+            accent=accent,
+            icon=icon,
+            remaining_seconds=0,
+            total_seconds=1,
+            finished=True,
+        ),
+    )
 
 
 async def async_clear_live_activity(
@@ -99,17 +142,11 @@ async def async_clear_live_activity(
         )
 
 
-async def _async_notify(
-    hass: HomeAssistant,
-    targets: list[str],
-    title: str,
-    message: str,
-    data: dict,
+async def _async_send(
+    hass: HomeAssistant, targets: list[str], payload: dict
 ) -> None:
     for target in targets:
-        await _async_call(
-            hass, target, {"title": title, "message": message, "data": data}
-        )
+        await _async_call(hass, target, payload)
 
 
 async def _async_call(hass: HomeAssistant, target: str, payload: dict) -> None:
