@@ -18,19 +18,19 @@ DOCUMENTED = {
     "alert_once", "sticky", "actions",
 }
 
-BASE = dict(tag="smgd_volvo_yv1test_climatization", title="Volvo XC60", message="Förvärmning · klar 07:30",
+BASE = dict(tag="smgd_volvo_yv1test_climatization", title="Förvärmning · Volvo XC60", message="Klar 07:30",
             accent="#2A6FDB", icon="mdi:air-conditioner")
 
 
 def running(**extra):
-    kw = dict(BASE, end_timestamp=1_800_000_000, remaining_seconds=1800, total_seconds=1800, short_text="07:30")
+    kw = dict(BASE, end_timestamp=1_800_000_000, remaining_seconds=1800, total_seconds=1800)
     kw.update(extra)
     return lp.running_payload(**kw)
 
 
 def test_start_has_everything_the_lock_screen_and_dynamic_island_show():
     p = running(action_id="SMGD_VOLVO_STOP_YV1TEST_CLIMATIZATION")
-    assert p["title"] == "Volvo XC60" and p["message"] == "Förvärmning · klar 07:30"
+    assert p["title"] == "Förvärmning · Volvo XC60" and p["message"] == "Klar 07:30"
     d = p["data"]
     assert d["live_update"] is True and d["tag"] == BASE["tag"]
     # Nedräkningen tickar på telefonen mot en fast sluttid.
@@ -38,8 +38,9 @@ def test_start_has_everything_the_lock_screen_and_dynamic_island_show():
     assert "when_relative" not in d
     # Stapeln töms: full vid start.
     assert (d["progress"], d["progress_max"], d["progress_bar_direction"]) == (1800, 1800, "decreasing")
-    # Dynamic Islands kompakta läge visar alltid critical_text.
-    assert d["critical_text"] == "07:30"
+    # Dynamic Islands kompakta läge visar nedräkningen – men bara om critical_text INTE skickas
+    # (fältet ersätter nedräkningen där; ägarens önskemål 2026-11-29 är att rutan räknar ned).
+    assert "critical_text" not in d
     assert d["notification_icon"] == "mdi:air-conditioner"
     assert d["progress_bar_color"] == d["notification_icon_color"] == d["color"] == "#2A6FDB"
     assert d["background_color"] == lp.BG_COLOR and d["text_color"] == lp.TEXT_COLOR
@@ -57,6 +58,7 @@ def test_update_is_silent_and_keeps_the_same_end_time():
     assert update["tag"] == start["tag"]  # samma aktivitet uppdateras på plats
     assert (update["progress"], update["progress_max"]) == (900, 1800)
     assert update["relevance_score"] == start["relevance_score"]  # måste skickas varje gång
+    assert "critical_text" not in update
 
 
 def test_progress_is_clamped():
@@ -67,9 +69,9 @@ def test_progress_is_clamped():
 
 
 def test_finished_has_no_countdown_and_a_full_bar():
-    p = lp.finished_payload(**dict(BASE, message="Förvärmning klar", accent="#34C759"), short_text="Klar")
+    p = lp.finished_payload(**dict(BASE, message="Klar", accent="#34C759"), short_text="Klar")
     d = p["data"]
-    assert p["message"] == "Förvärmning klar"
+    assert p["title"] == "Förvärmning · Volvo XC60" and p["message"] == "Klar"
     assert "chronometer" not in d and "when" not in d and "progress_bar_direction" not in d
     assert (d["progress"], d["progress_max"]) == (1, 1)
     assert d["critical_text"] == "Klar" and d["progress_bar_color"] == "#34C759"

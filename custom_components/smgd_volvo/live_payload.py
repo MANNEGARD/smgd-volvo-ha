@@ -8,7 +8,11 @@ Modulen importerar ingenting från Home Assistant, så att den kan provas frist�
 * ``chronometer`` + ``when`` ger en nedräkning som tickar på telefonen utan fler pushar. ``when`` är
   sluttiden som Unix-tid: då visar nedräkningen rätt även om en uppdatering når telefonen sent.
 * ``progress``/``progress_max`` ger stapeln; ``progress_bar_direction: decreasing`` låter den tömmas.
-* ``critical_text`` är den korta text som alltid syns i Dynamic Islands kompakta läge.
+* Dynamic Islands kompakta läge visar ikonen och ett värde: nedräkningen när ``chronometer`` är
+  satt. ``critical_text`` ERSÄTTER nedräkningen där ("critical_text always shows"), så fältet skickas
+  inte medan nedräkningen går – bara i slutläget, där det inte finns någon nedräkning att visa.
+* På låsskärmen ersätter nedräkningen meddelanderaden. Det som ska synas hela tiden (vilken funktion
+  det gäller) står därför i rubriken.
 * ``silent`` (iOS) sänker pushprioriteten för uppdateringar: ingen ny avisering, och iOS stryper
   täta uppdateringar med hög prioritet. Har ingen verkan på starten.
 * ``alert_once`` gör detsamma på Android.
@@ -54,7 +58,6 @@ def running_payload(
     end_timestamp: int,
     remaining_seconds: int,
     total_seconds: int,
-    short_text: str,
     action_id: str | None = None,
     stop_title: str = "Stoppa",
     update: bool = False,
@@ -65,7 +68,6 @@ def running_payload(
     data = _base(tag, accent, icon)
     data.update(
         {
-            "critical_text": short_text,
             "chronometer": True,
             "when": int(end_timestamp),
             "progress": remaining,
