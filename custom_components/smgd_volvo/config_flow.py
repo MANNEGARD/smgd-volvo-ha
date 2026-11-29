@@ -27,6 +27,7 @@ from homeassistant.core import callback
 from homeassistant.helpers import config_entry_oauth2_flow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
+    BooleanSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -45,6 +46,7 @@ from .const import (
     CONF_CLIENT_SECRET,
     CONF_TOKEN,
     CONF_VINS,
+    CONF_WEBHOOK_ID,
     DEFAULT_CLIMATIZATION_MINUTES,
     DEFAULT_ENGINE_MINUTES,
     DOMAIN,
@@ -58,6 +60,8 @@ from .const import (
     OPT_LIVE_TARGETS,
     OPT_VEHICLES,
 )
+from .shortcut_actions import ACTIONS, LABELS, shortcut_url
+from .shortcuts import async_base_url, new_webhook_id
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -263,12 +267,75 @@ class SmgdVolvoFlowHandler(
 
 
 class SmgdVolvoOptionsFlow(OptionsFlow):
-    """Alternativ per bil: tider och notismål för Live Activities."""
+    """Alternativ: tider och notismål per bil, och adresserna för genvägar (Apple Watch/Siri)."""
 
     async def async_step_init(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Visa/spara alternativen."""
+        """Meny."""
+        return self.async_show_menu(
+            step_id="init", menu_options=["vehicle_settings", "shortcuts"]
+        )
+
+    async def async_step_shortcuts(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Visa genvägsadresserna; kan skapa en ny adress (den gamla slutar då fungera)."""
+        entry = self.config_entry
+        if user_input is not None:
+            if user_input.get("regenerate"):
+                old_id = entry.data.get(CONF_WEBHOOK_ID)
+                if old_id and "cloud" in self.hass.config.components:
+                    from homeassistant.components import cloud  # noqa: PLC0415
+
+                    try:
+                        await cloud.async_delete_cloudhook(self.hass, old_id)
+                    except Exception:  # noqa: BLE001 - finns ingen molnadress är det inget att ta bort
+                        _LOGGER.debug("Ingen molnadress att ta bort för den gamla genvägsadressen")
+                # Ändrade data laddar om posten, så den nya adressen registreras direkt.
+                self.hass.config_entries.async_update_entry(
+                    entry, data={**entry.data, CONF_WEBHOOK_ID: new_webhook_id()}
+                )
+            return self.async_create_entry(data=dict(entry.options))
+
+        return self.async_show_form(
+            step_id="shortcuts",
+            data_schema=vol.Schema({vol.Optional("regenerate", default=False): BooleanSelector()}),
+            description_placeholders={"urls": await self._async_shortcut_urls()},
+        )
+
+    async def _async_shortcut_urls(self) -> str:
+        entry = self.config_entry
+        webhook_id = entry.data.get(CONF_WEBHOOK_ID)
+        if not webhook_id:
+            return "Adressen skapas när integrationen har laddats. Öppna det här steget igen."
+        base = await async_base_url(self.hass, webhook_id)
+        if base is None:
+            return (
+                "Home Assistant har ingen extern adress. Ange en under Inställningar → System → "
+                f"Nätverk (eller använd Nabu Casa). Sökväg: /api/webhook/{webhook_id}"
+            )
+        runtime_data = getattr(entry, "runtime_data", None)
+        vehicles = runtime_data.vehicles if runtime_data else {}
+        several = len(vehicles) > 1
+        names = {"climatization": "Förvärmning", "engine": "Motorvärmare"}
+        lines: list[str] = []
+        for vin, runtime in vehicles.items():
+            if several:
+                lines.append(f"**{runtime.context.vehicle.description.model} ({vin})**")
+            for key, name in names.items():
+                if key not in runtime.switches:
+                    continue
+                for action, (switch_key, op) in ACTIONS.items():
+                    if switch_key == key:
+                        url = shortcut_url(base, action, vin if several else None)
+                        lines.append(f"- {name} – {LABELS[op]}: `{url}`")
+        return "\n".join(lines) if lines else "Inga bilar med förvärmning eller motorstart."
+
+    async def async_step_vehicle_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Tider och notismål per bil."""
         entry = self.config_entry
         vins: list[str] = list(entry.data[CONF_VINS])
 
@@ -339,5 +406,5 @@ class SmgdVolvoOptionsFlow(OptionsFlow):
             )
 
         return self.async_show_form(
-            step_id="init", data_schema=vol.Schema(schema_dict)
+            step_id="vehicle_settings", data_schema=vol.Schema(schema_dict)
         )

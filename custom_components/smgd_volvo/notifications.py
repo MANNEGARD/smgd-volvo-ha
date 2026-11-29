@@ -39,12 +39,10 @@ async def async_push_live_activity(
     accent: str,
     icon: str,
     end_timestamp: int,
-    remaining_seconds: int,
-    total_seconds: int,
+    short_text: str,
     action_id: str | None = None,
-    update: bool = False,
 ) -> None:
-    """Starta (``update=False``) eller tyst uppdatera en Live Activity med nedräkning."""
+    """Starta en Live Activity med nedräkning (den tickar på enheten, inga uppdateringar behövs)."""
     await _async_send(
         hass,
         targets,
@@ -55,10 +53,8 @@ async def async_push_live_activity(
             accent=accent,
             icon=icon,
             end_timestamp=end_timestamp,
-            remaining_seconds=remaining_seconds,
-            total_seconds=total_seconds,
+            short_text=short_text,
             action_id=action_id,
-            update=update,
         ),
     )
 

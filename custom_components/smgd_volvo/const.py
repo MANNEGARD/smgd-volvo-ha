@@ -29,6 +29,7 @@ CONF_CLIENT_SECRET: Final = "client_secret"
 CONF_API_KEY: Final = "api_key"
 CONF_TOKEN: Final = "token"
 CONF_VINS: Final = "vins"
+CONF_WEBHOOK_ID: Final = "webhook_id"  # hemlig adress för genvägar (Apple Watch/Siri)
 
 # Alternativ (per bil under options["vehicles"][vin])
 OPT_VEHICLES: Final = "vehicles"

@@ -25,6 +25,34 @@ ditt Volvo ID och väljer vilka bilar som ska läggas till.
 ## Manuell installation
 Kopiera `custom_components/smgd_volvo/` till Home Assistants `config/custom_components/` och starta om.
 
+## Apple Watch
+
+Det finns två sätt, och båda fungerar utan att klockan frågar efter entiteten.
+
+**1. Direkt i Home Assistants klockapp (enklast)**
+I Home Assistant-appen på iPhone: Inställningar → Apple Watch → lägg till ett objekt → välj entiteten
+**Förvärmning** (och/eller **Motorvärmare**) för bilen. Reglaget kan sedan slås på och av i klockappen. Någon
+`input_boolean` behövs inte. Menyernas namn kan vara översatta i din app.
+
+**2. Genväg med "Hämta innehåll från URL" (för Siri och urtavlan på klockan)**
+Home Assistant-appens genvägsåtgärder (t.ex. *Control switch*) slår upp entiteten i appens lokala lista. När genvägen
+körs på klockan finns den inte där, så klockan ber dig välja entitet igen. Därför har integrationen egna hemliga
+adresser som Genvägars inbyggda åtgärd kan anropa, och den åtgärden fungerar på klockan utan någon app:
+
+1. Inställningar → Enheter & tjänster → SMGD Volvo → **Konfigurera** → **Genvägar för Apple Watch och Siri**. Där
+   står adresserna, till exempel `…/api/webhook/<id>?action=toggle_climatization`.
+2. Genvägar → **+** → åtgärden **Hämta innehåll från URL**. Klistra in adressen och välj metod **POST**.
+3. Lägg gärna till **Visa resultat** (eller **Tala text**), så får du svaret, t.ex. "Förvärmningen är startad. Klar
+   07:42." Misslyckas starten säger svaret det.
+4. Öppna genvägens detaljer och slå på **Visa på Apple Watch**. Döp den till det du vill säga till Siri.
+
+Åtgärderna är `toggle_`, `start_` och `stop_` följt av `climatization` eller `engine`. `minutes=20` sätter en egen tid
+vid start. Har du flera bilar står `vin` med i adresserna som visas.
+
+Adressen fungerar även utanför hemnätet om Home Assistant nås utifrån (Nabu Casa eller egen extern adress). Bara POST
+tas emot, så en länkförhandsvisning kan inte starta bilen. Håll adresserna hemliga; i samma steg kan du skapa nya, och
+då slutar de gamla fungera.
+
 ## Siri: "Hej Siri, starta värmaren"
 
 Genvägen görs i appen **Genvägar** på iPhone, med åtgärder från Home Assistant-appen. Åtgärdernas namn kan vara
@@ -36,6 +64,7 @@ Genvägen görs i appen **Genvägar** på iPhone, med åtgärder från Home Assi
 3. Döp genvägen till det du vill säga, t.ex. *Starta värmaren*. Säg sedan "Hej Siri, starta värmaren".
 
 Reglaget använder tiden som är inställd för bilen (Inställningar → Enheter & tjänster → SMGD Volvo → Konfigurera).
+Den här genvägen frågar efter entiteten igen om den körs på Apple Watch; använd då en genvägsadress (se ovan).
 
 **Med egen tid (iOS 17 eller senare): åtgärden**
 1. Genvägar → **+** → **Lägg till åtgärd** → **Perform action**.
@@ -54,11 +83,14 @@ Misslyckas starten säger genvägen ifrån, och varken reglaget eller nedräknin
 När förvärmningen eller motorn startar visas en nedräkning på de telefoner som är valda för bilen (Konfigurera →
 notismål):
 
-- **Låsskärmen:** rubriken "Förvärmning · Volvo XC60", en nedräkning som tickar på telefonen och en stapel som töms.
-  Förvärmning är blå, motorvärmare bärnstensfärgad.
+- **Låsskärmen:** rubriken "Förvärmning", en nedräkning som tickar på telefonen, sluttiden uppe till höger och en
+  stapel som töms. Förvärmning är blå, motorvärmare bärnstensfärgad. Har du flera bilar står modellen i rubriken
+  ("Förvärmning · XC60").
 - **Dynamic Island:** ikonen och nedräkningen.
-- **Uppdateringar** skickas tyst ungefär 15 gånger under tiden, så att stapeln rör sig utan att telefonen aviserar igen.
-  Nedräkningen går mot en fast sluttid och visar därför rätt även om en uppdatering kommer fram sent.
+- **Apple Watch** (Smart Stack, watchOS 11/iOS 18 eller senare): rubriken, bilens namn, sluttiden uppe till höger och
+  nedräkningen med en stapel som töms.
+- **Inga uppdateringar behövs:** nedräkningen och stapeln går på telefonen och klockan mot en fast sluttid. Bara start,
+  "Klar" och borttagning skickas, så iOS har inget att strypa.
 - **När tiden är ute** visas "Klar" i grönt i tio minuter. Sedan tas aktiviteten bort från låsskärmen.
 - **Stoppar du i förväg** (reglaget eller knappen Stoppa i notisen) tas aktiviteten bort direkt. Tog bilen inte emot
   stoppet visas ett fel; reglaget slås ändå av, eftersom Volvos API inte kan bekräfta läget.
