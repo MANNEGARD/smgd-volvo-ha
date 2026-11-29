@@ -11,9 +11,17 @@ Stack: Python (Home Assistant custom component).
 
 ## Status (2026-11-29)
 
-**Det här är det enda repot för integrationen.** Den kompletta koden låg i `MANNEGARD/ha-smgd-volvo` och slogs ihop
-hit 2026-11-29 med historiken bevarad (smgd-infrastructure `docs/cloud/revision.md` R-04). `ha-smgd-volvo` ska
-arkiveras av ägaren när det här repot är på `main` och HACS pekar hit.
+**Koden är samlad här.** Den kompletta integrationen låg i `MANNEGARD/ha-smgd-volvo` och slogs ihop hit 2026-11-29 med
+historiken bevarad (smgd-infrastructure `docs/cloud/revision.md` R-04).
+
+**Två repon finns fortfarande, av ett skäl:** det här repot är **privat**, `ha-smgd-volvo` är **publikt**. HACS kan bara
+läsa publika repon, så Home Assistant hämtar integrationen från `ha-smgd-volvo`. Arkivera eller radera därför inte
+`ha-smgd-volvo` förrän HACS pekar på något annat. Ägaren väljer:
+1. **Gör det här repot publikt** och lägg in det i HACS i stället (namnet följer standarden `smgd-<produkt>-ha`); arkivera
+   sedan `ha-smgd-volvo`. Kontrollerat 2026-11-29 före ett sådant byte: `validate_files.py` 0 fynd, och inga nycklar
+   eller tokens i historiken (sökning efter vanliga mönster, 0 träffar).
+2. **Behåll uppdelningen** privat källa (här) och publik distribution (`ha-smgd-volvo`), som för DriveLog. Då ska varje
+   ändring här också föras dit.
 
 **Byggt:** auth (OAuth/PKCE som DriveLog), API-lager, datahämtning (flera bilar, dagskvot 10 000 anrop),
 `manifest.json`, `__init__.py`, `config_flow.py`, reglagen som switchar med optimistisk timer, livenotiser med
