@@ -128,7 +128,6 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
     """Optimistisk toggle med timer, Live Activity-nedräkning och Stoppa-knapp."""
 
     entity_description: VolvoSwitchDescription
-    _attr_assumed_state = True
 
     def __init__(
         self,
@@ -145,11 +144,6 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
         self._timer_unsub: Callable[[], None] | None = None
         self._update_unsub: Callable[[], None] | None = None
         self._action_unsub: Callable[[], None] | None = None
-
-        # Visa bilens bild på entiteten om API:t gav en.
-        images = runtime.context.vehicle.images
-        if images and getattr(images, "exterior_image_url", None):
-            self._attr_entity_picture = images.exterior_image_url
 
     # --- alternativ (per bil) --------------------------------------------------------------
 

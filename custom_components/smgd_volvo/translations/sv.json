@@ -224,7 +224,7 @@
     },
     "lock": {
       "lock": {
-        "name": "[%key:component::lock::title%]"
+        "name": "Lås"
       }
     },
     "sensor": {

@@ -55,6 +55,13 @@ class VolvoDeviceTracker(VolvoEntity, TrackerEntity):
 
     entity_description: VolvoTrackerDescription
 
+    def __init__(self, coordinator, description) -> None:
+        """Initiera och visa bilens bild som kartmarkör om API:t gav en."""
+        super().__init__(coordinator, description)
+        images = coordinator.vehicle_runtime.context.vehicle.images
+        if images and getattr(images, "exterior_image_url", None):
+            self._attr_entity_picture = images.exterior_image_url
+
     @override
     def _update_state(self, api_field: VolvoCarsApiBaseModel | None) -> None:
         assert isinstance(api_field, VolvoCarsLocation)
