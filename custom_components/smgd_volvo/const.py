@@ -76,5 +76,5 @@ NOTIFY_SERVICE_DOMAIN: Final = "notify"
 LIVE_TAG_PREFIX: Final = "smgd_volvo"
 # Volvo kör förvärmning (climatization) en fast tid; vi speglar det med en lokal timer.
 # Motorstart tar runtimeMinutes (max 15) som skickas till API:t OCH styr timern.
-COLOR_RUNNING: Final = "#2196F3"
-COLOR_DONE: Final = "#4CAF50"
+COLOR_RUNNING: Final = "#2A6FDB"  # blå medan funktionen går
+COLOR_DONE: Final = "#34C759"  # grön när den är klar
