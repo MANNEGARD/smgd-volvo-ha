@@ -1,0 +1,51 @@
+start_climatization:
+  fields:
+    vin:
+      required: false
+      example: "YV1XXXXXXXXXXXXXX"
+      selector:
+        text:
+    minutes:
+      required: false
+      example: 30
+      selector:
+        number:
+          min: 5
+          max: 60
+          step: 5
+          unit_of_measurement: min
+          mode: box
+
+stop_climatization:
+  fields:
+    vin:
+      required: false
+      example: "YV1XXXXXXXXXXXXXX"
+      selector:
+        text:
+
+start_engine:
+  fields:
+    vin:
+      required: false
+      example: "YV1XXXXXXXXXXXXXX"
+      selector:
+        text:
+    minutes:
+      required: false
+      example: 15
+      selector:
+        number:
+          min: 1
+          max: 15
+          step: 1
+          unit_of_measurement: min
+          mode: box
+
+stop_engine:
+  fields:
+    vin:
+      required: false
+      example: "YV1XXXXXXXXXXXXXX"
+      selector:
+        text:

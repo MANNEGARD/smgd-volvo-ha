@@ -37,14 +37,17 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up tracker."""
-
-    coordinators = entry.runtime_data.interval_coordinators
-    async_add_entities(
-        VolvoDeviceTracker(coordinator, description)
-        for coordinator in coordinators
-        for description in _DESCRIPTIONS
-        if description.api_field in coordinator.data
-    )
+    entities: list[VolvoDeviceTracker] = []
+    for runtime in entry.runtime_data.vehicles.values():
+        seen: set[str] = set()
+        for coordinator in runtime.interval_coordinators:
+            for description in _DESCRIPTIONS:
+                if description.key in seen:
+                    continue
+                if description.api_field in (coordinator.data or {}):
+                    entities.append(VolvoDeviceTracker(coordinator, description))
+                    seen.add(description.key)
+    async_add_entities(entities)
 
 
 class VolvoDeviceTracker(VolvoEntity, TrackerEntity):

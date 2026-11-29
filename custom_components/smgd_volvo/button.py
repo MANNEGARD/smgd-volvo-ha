@@ -28,28 +28,8 @@ class VolvoButtonDescription(VolvoEntityDescription, ButtonEntityDescription):
     data: dict[str, int] | None = None
 
 
+# OBS: climatization och engine är switchar (se switch.py), inte knappar.
 _DESCRIPTIONS: tuple[VolvoButtonDescription, ...] = (
-    VolvoButtonDescription(
-        key="climatization_start",
-        api_command="climatization-start",
-        required_command_key="CLIMATIZATION_START",
-    ),
-    VolvoButtonDescription(
-        key="climatization_stop",
-        api_command="climatization-stop",
-        required_command_key="CLIMATIZATION_STOP",
-    ),
-    VolvoButtonDescription(
-        key="engine_start",
-        api_command="engine-start",
-        required_command_key="ENGINE_START",
-        data={"runtimeMinutes": 15},
-    ),
-    VolvoButtonDescription(
-        key="engine_stop",
-        api_command="engine-stop",
-        required_command_key="ENGINE_STOP",
-    ),
     VolvoButtonDescription(
         key="flash",
         api_command="flash",
@@ -79,14 +59,12 @@ async def async_setup_entry(
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     """Set up buttons."""
-    async_add_entities(
-        [
-            VolvoButton(entry, description)
-            for description in _DESCRIPTIONS
-            if description.required_command_key
-            in entry.runtime_data.context.supported_commands
-        ]
-    )
+    entities: list[VolvoButton] = []
+    for runtime in entry.runtime_data.vehicles.values():
+        for description in _DESCRIPTIONS:
+            if description.required_command_key in runtime.context.supported_commands:
+                entities.append(VolvoButton(runtime, description))
+    async_add_entities(entities)
 
 
 class VolvoButton(VolvoBaseEntity, ButtonEntity):
@@ -102,7 +80,7 @@ class VolvoButton(VolvoBaseEntity, ButtonEntity):
         _LOGGER.debug("Command %s executing", command)
 
         try:
-            result = await self.entry.runtime_data.context.api.async_execute_command(
+            result = await self.runtime.context.api.async_execute_command(
                 self.entity_description.api_command, self.entity_description.data
             )
         except VolvoApiException as ex:
