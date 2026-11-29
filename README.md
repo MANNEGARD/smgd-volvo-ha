@@ -92,6 +92,9 @@ notismål):
   nedräkningen med en stapel som töms.
 - **Inga uppdateringar behövs:** nedräkningen och stapeln går på telefonen och klockan mot en fast sluttid. Bara start,
   "Klar" och borttagning skickas, så iOS har inget att strypa.
+- **När motorn startar** medan förvärmningen går (bilens motorstatus slår om till "kör") slås reglaget av och
+  livenotisen tas bort, eftersom Volvo då avbryter förvärmningen. Inget stoppkommando skickas. Motorstatusen hämtas
+  ungefär varannan minut, så det kan dröja ett par minuter innan reglaget slår av.
 - **När tiden är ute** visas "Klar" i grönt i tio minuter. Sedan tas aktiviteten bort från låsskärmen.
 - **Knappar:** Home Assistant-appen för iPhone ritar inga knappar i Live Activities (kontrollerat i appens källkod,
   utgåvan 2026.10.3), så Stoppa-knappen syns bara på Android. Stoppa på iPhone med reglaget, klockappen eller en

@@ -265,3 +265,65 @@ async def test_an_expired_countdown_is_not_restored(hass, notify):
                                     {"end_time": (dt_util.utcnow() - timedelta(minutes=1)).isoformat()})])
     switch, _api = await make_switch(hass)
     assert not switch.is_on and notify == []
+
+
+class FakeCoordinator:
+    """Den medelsnabba koordinatorn: bara motorstatusen och lyssnarna."""
+
+    def __init__(self) -> None:
+        self.data = {}
+        self._listeners = []
+
+    def get_api_field(self, name):
+        return self.data.get(name)
+
+    def async_add_listener(self, cb, context=None):
+        self._listeners.append(cb)
+        return lambda: self._listeners.remove(cb)
+
+    def push(self, value, reported_at=None):
+        self.data["engineStatus"] = SimpleNamespace(value=value, timestamp=reported_at)
+        for cb in list(self._listeners):
+            cb()
+
+
+async def make_switch_with_engine(hass, description=CLIMATE):
+    coordinator = FakeCoordinator()
+    coordinator.push("STOPPED")
+    api = FakeApi()
+    vehicle = SimpleNamespace(vin=VIN, description=SimpleNamespace(model="XC60"), model_year=2024, fuel_type="PETROL")
+    supported = ["CLIMATIZATION_START", "CLIMATIZATION_STOP", "ENGINE_START", "ENGINE_STOP"]
+    runtime = SimpleNamespace(context=SimpleNamespace(api=api, vehicle=vehicle, supported_commands=supported),
+                              switches={}, medium_coordinator=coordinator)
+    entry = MockConfigEntry(domain=DOMAIN, options={"vehicles": {VIN: {"live_targets": [TARGET]}}})
+    entry.add_to_hass(hass)
+    switch = TimedCommandSwitch(runtime, description, entry)
+    await MockEntityPlatform(hass, domain="switch", platform_name=DOMAIN).async_add_entities([switch])
+    return switch, api, coordinator
+
+
+async def test_engine_start_turns_off_the_climatization_and_clears_the_activity(hass, notify):
+    switch, api, coordinator = await make_switch_with_engine(hass)
+    await switch.async_turn_on()
+    await hass.async_block_till_done()
+    coordinator.push("RUNNING", dt_util.utcnow() + timedelta(seconds=5))
+    await hass.async_block_till_done()
+    assert state(hass, switch).state == "off"
+    assert [c[0] for c in api.calls] == ["climatization-start"]  # inget stoppkommando
+    assert notify[-1].data["message"] == "clear_notification"
+
+
+async def test_an_engine_already_running_or_an_old_report_does_not_stop_it(hass, notify):
+    switch, _api, coordinator = await make_switch_with_engine(hass)
+    await switch.async_turn_on()
+    coordinator.push("RUNNING", dt_util.utcnow() - timedelta(minutes=10))  # gammal rapport
+    await hass.async_block_till_done()
+    assert state(hass, switch).state == "on"
+
+
+async def test_the_engine_switch_ignores_its_own_engine(hass, notify):
+    switch, _api, coordinator = await make_switch_with_engine(hass, ENGINE)
+    await switch.async_turn_on()
+    coordinator.push("RUNNING", dt_util.utcnow() + timedelta(seconds=5))
+    await hass.async_block_till_done()
+    assert state(hass, switch).state == "on"
