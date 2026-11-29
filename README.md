@@ -8,7 +8,8 @@ utvecklar-API (`volvocarsapi`). Tänkt som ett alternativ till den inbyggda Volv
 - **Robust auth** (OAuth2/PKCE, serverval utifrån Client ID): tillfälliga fel
   (nätverk/timeout/5xx/429/401/403) tolkas aldrig som ogiltig inloggning.
 - **Förvärmning och motorstart som toggle-switchar** (inte knappar) med optimistisk timer och
-  **Live Activities-nedräkning** på telefonen (chronometer + sluttid) samt en Stoppa-knapp.
+  **Live Activities-nedräkning** på telefonen och klockan (chronometer + sluttid). På Android har notisen dessutom en
+  Stoppa-knapp; på iPhone visar Home Assistant-appen inga knappar i Live Activities (se nedan).
 - **Återstående-tid-sensorer** per bil för förvärmning och motorstart.
 - **Siri Shortcuts-tjänster** för att starta/stoppa värmaren och motorn med rösten.
 - Entitets-id matchar den inbyggda Volvo-integrationen.
@@ -92,7 +93,10 @@ notismål):
 - **Inga uppdateringar behövs:** nedräkningen och stapeln går på telefonen och klockan mot en fast sluttid. Bara start,
   "Klar" och borttagning skickas, så iOS har inget att strypa.
 - **När tiden är ute** visas "Klar" i grönt i tio minuter. Sedan tas aktiviteten bort från låsskärmen.
-- **Stoppar du i förväg** (reglaget eller knappen Stoppa i notisen) tas aktiviteten bort direkt. Tog bilen inte emot
+- **Knappar:** Home Assistant-appen för iPhone ritar inga knappar i Live Activities (kontrollerat i appens källkod,
+  utgåvan 2026.10.3), så Stoppa-knappen syns bara på Android. Stoppa på iPhone med reglaget, klockappen eller en
+  genvägsadress (`stop_climatization`/`toggle_climatization`).
+- **Stoppar du i förväg** (reglaget, en genväg eller knappen Stoppa på Android) tas aktiviteten bort direkt. Tog bilen inte emot
   stoppet visas ett fel; reglaget slås ändå av, eftersom Volvos API inte kan bekräfta läget.
 
 Utseendet (typsnitt, placering) bestäms av Home Assistant-appen. Integrationen styr text, färger, ikon, nedräkning och

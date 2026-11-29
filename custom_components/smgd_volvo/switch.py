@@ -129,7 +129,7 @@ async def async_setup_entry(
 
 
 class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
-    """Optimistisk toggle med timer, Live Activity-nedräkning och Stoppa-knapp."""
+    """Optimistisk toggle med timer och Live Activity-nedräkning (Stoppa-knapp bara på Android)."""
 
     entity_description: VolvoSwitchDescription
 

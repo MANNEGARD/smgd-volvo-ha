@@ -48,7 +48,10 @@ så hur fälten ritas är kontrollerat i appens källkod (`home-assistant/iOS`, 
 2. **`critical_text` = sluttiden** under nedräkningen. Appen prövar `chronometer` före `critical_text` i Dynamic
    Islands kompakta läge (`HACompactTrailingView`, även smal ö), så nedräkningen står kvar där. Dokumentationen
    påstår motsatsen ("critical_text always shows") – källkoden vinner, men det är inte provat på en riktig telefon.
-3. **Rubriken** är kort för klockans smala rad: bara funktionen ("Förvärmning"), plus modellen när kontot har flera
+3. **Knappar:** appens Live Activity har inget fält för knappar och ritar inga (varken låsskärm, Dynamic Island eller
+   klocka; bekräftat av ägaren 2026-11-29). `actions` (Stoppa) skickas ändå eftersom Android visar dem – lova inte
+   en knapp på iPhone.
+4. **Rubriken** är kort för klockans smala rad: bara funktionen ("Förvärmning"), plus modellen när kontot har flera
    bilar. Meddelandet är bilens namn (syns på klockan; på låsskärmen ersätts det av nedräkningen).
 
 **Apple Watch och genvägar (beslut 2026-11-29, 0.1.7):** HA-appens genvägsåtgärder (t.ex. *Control switch*) slår upp
