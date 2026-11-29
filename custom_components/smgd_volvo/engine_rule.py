@@ -23,12 +23,14 @@ def engine_started(
 ) -> bool:
     """Har motorn startat efter att förvärmningen startades?
 
-    * Bara en övergång till "kör" räknas – inte en motor som redan rapporterades som igång.
-    * Har bilen en tidsstämpel för statusen måste den vara efter förvärmningens start, så att en
-      gammal rapport (till exempel från körningen innan bilen parkerades) aldrig stänger av den.
+    * Har bilen en tidsstämpel för "kör" avgör den: efter förvärmningens start betyder att motorn
+      startade under förvärmningen, före betyder en gammal rapport (t.ex. från körningen innan bilen
+      parkerades) som aldrig stänger av den. Det fungerar även när reglaget inte såg övergången, till
+      exempel efter en omstart av Home Assistant.
+    * Utan tidsstämpel räknas bara en övergång från ett känt läge som inte var "kör".
     """
-    if (current or "").upper() != RUNNING or (previous or "").upper() == RUNNING:
+    if (current or "").upper() != RUNNING:
         return False
     if reported_at is not None and climatization_started_at is not None:
         return reported_at > climatization_started_at
-    return True
+    return previous is not None and previous.upper() != RUNNING

@@ -230,8 +230,9 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
 
         coordinator = getattr(self.runtime, "medium_coordinator", None)
         if self.entity_description.stop_on_engine_running and coordinator is not None:
-            self._engine_status = self._read_engine_status()[0]
             self.async_on_remove(coordinator.async_add_listener(self._handle_engine_update))
+            # Pröva direkt: efter en omstart kan motorn redan rapportera "kör" sedan förvärmningen startade.
+            self._handle_engine_update()
 
     def _read_engine_status(self) -> tuple[str | None, datetime | None]:
         coordinator = getattr(self.runtime, "medium_coordinator", None)
