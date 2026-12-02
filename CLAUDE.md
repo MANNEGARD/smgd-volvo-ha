@@ -61,6 +61,15 @@ reglaget läggs till). Bilens tidsstämpel för "kör" avgör: efter förvärmni
 tidsstämpel krävs en sedd övergång. (0.1.9 krävde alltid en sedd övergång och slog därför aldrig till hos ägaren, se
 omladdningen nedan.) Motorstartsreglaget påverkas inte.
 
+**Livenotisen vid motorstart (0.1.11):** `clear_notification` tar INTE bort en Live Activity när companion-appen
+ligger i bakgrunden – verifierat på ägarens iPhone (app 2026.10.3): borttagning kräver att appen väcks, eller att
+HA-core har en push-token för aktiviteten och skickar ett server-side *end* (core 2026.11.3 kan det, men appen
+rapporterar ingen token – `.storage/mobile_app` `live_activity_tokens` är tom, ingen `live_activity_token`-webhook i
+loggen). En *uppdatering* av kortet går däremot fram i bakgrunden. Därför skickar `_cancel_notification` i `switch.py`
+först en avslutande uppdatering (stoppad nedräkning, "Avbruten") och försöker sedan ta bort kortet. Nedräkningen slutar
+genast visas felaktigt; full borttagning sker först när token-vägen fungerar (trolig fix: uppdatera companion-appen).
+Expiry-vägen (`_finish_notification`) har samma begränsning för själva borttagningen.
+
 **Ingen omladdning när token förnyas (0.1.10):** token sparas i posten vid varje förnyelse, ofta var fjärde minut
 (Volvos access token kan gälla fem minuter). Till och med 0.1.9 laddade uppdateringslyssnaren om hela integrationen
 vid varje ändring av posten – entiteterna blev otillgängliga var fjärde minut och allt hämtades på nytt från Volvo.

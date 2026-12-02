@@ -302,15 +302,39 @@ async def make_switch_with_engine(hass, description=CLIMATE):
     return switch, api, coordinator
 
 
-async def test_engine_start_turns_off_the_climatization_and_clears_the_activity(hass, notify):
+async def test_engine_start_cancels_the_activity_then_clears(hass, notify):
     switch, api, coordinator = await make_switch_with_engine(hass)
     await switch.async_turn_on()
     await hass.async_block_till_done()
+    antal = len(notify)
     coordinator.push("RUNNING", dt_util.utcnow() + timedelta(seconds=5))
     await hass.async_block_till_done()
     assert state(hass, switch).state == "off"
     assert [c[0] for c in api.calls] == ["climatization-start"]  # inget stoppkommando
+    # Först en avslutande uppdatering ("Avbruten", stoppad nedräkning) – den går fram i bakgrunden,
+    # till skillnad från borttagningen – och därefter försök till borttagning.
+    avbruten = notify[antal].data
+    assert avbruten["data"]["critical_text"] == "Avbruten"
+    assert "chronometer" not in avbruten["data"] and avbruten["data"]["color"] == COLOR_DONE
     assert notify[-1].data["message"] == "clear_notification"
+
+
+async def test_engine_start_clears_even_if_the_cancel_update_fails(hass, notify, monkeypatch, caplog):
+    """Misslyckas avbryt-uppdateringen ska notisen ändå tas bort (ingen regression)."""
+    switch, _api, coordinator = await make_switch_with_engine(hass)
+    await switch.async_turn_on()
+    await hass.async_block_till_done()
+
+    async def boom(*args, **kwargs):
+        raise RuntimeError("notistjänsten strular")
+
+    monkeypatch.setattr("custom_components.smgd_volvo.switch.async_finish_live_activity", boom)
+    coordinator.push("RUNNING", dt_util.utcnow() + timedelta(seconds=5))
+    await hass.async_block_till_done()
+
+    assert state(hass, switch).state == "off"
+    assert notify[-1].data["message"] == "clear_notification"
+    assert "avbryt-uppdateringen misslyckades" in caplog.text
 
 
 async def test_an_engine_already_running_or_an_old_report_does_not_stop_it(hass, notify):

@@ -253,7 +253,7 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
                 self.entity_description.feature_name,
             )
             self._stop_locally()
-            self.hass.async_create_task(self._clear_notification())
+            self.hass.async_create_task(self._cancel_notification())
 
     @override
     async def async_will_remove_from_hass(self) -> None:
@@ -474,6 +474,36 @@ class TimedCommandSwitch(VolvoBaseEntity, SwitchEntity, RestoreEntity):
         await async_clear_live_activity(
             self.hass, targets, live_tag(self.vin, self.entity_description.key)
         )
+
+    async def _cancel_notification(self) -> None:
+        """Motorn startade: avbryt livenotisen.
+
+        En *uppdatering* av kortet (stoppad nedräkning, full stapel, "Avbruten") går fram även när
+        HA-appen ligger i bakgrunden – till skillnad från en borttagning, som kräver att appen väcks
+        eller att servern har en push-token för aktiviteten. Kortet slutar därför genast räkna ned
+        felaktigt. Därefter försöker vi ändå ta bort det helt (lyckas när token-vägen finns); utan
+        token ligger "Avbruten"-kortet kvar i stället för en vilseledande nedräkning.
+        """
+        targets = self._live_targets()
+        if targets:
+            try:
+                await async_finish_live_activity(
+                    self.hass,
+                    targets,
+                    tag=live_tag(self.vin, self.entity_description.key),
+                    title=self._notif_title(),
+                    message=self._car_name(),
+                    accent=COLOR_DONE,
+                    icon=self.entity_description.icon or "mdi:car",
+                    short_text="Avbruten",
+                )
+            except Exception:  # noqa: BLE001 – borttagningen nedan ska alltid försökas
+                _LOGGER.warning(
+                    "%s: avbryt-uppdateringen misslyckades – tar bort notisen ändå",
+                    self.entity_description.feature_name,
+                    exc_info=True,
+                )
+        await self._clear_notification()
 
     # --- fel -------------------------------------------------------------------------------
 
